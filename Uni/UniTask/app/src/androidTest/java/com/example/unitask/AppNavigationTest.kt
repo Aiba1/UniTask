@@ -1,12 +1,17 @@
 package com.example.unitask
 
 import android.Manifest
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.Build
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -16,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -95,13 +101,13 @@ class AppNavigationTest {
         openTab("Tasks")
         assertOnTasks()
         openTab("Classes")
-        rule.onNodeWithText("Classes & Schedule").assertIsDisplayed()
+        rule.onNodeWithText("No classes added yet.").assertIsDisplayed()
         openTab("Home")
         assertOnHome()
         openTab("Tasks")
         assertOnTasks()
         openTab("Schedule")
-        rule.onNodeWithText("Schedule by Days").assertIsDisplayed()
+        rule.onNodeWithText("No classes on Monday.").assertIsDisplayed()
 
         pressBack()
         rule.waitForIdle()
@@ -145,6 +151,58 @@ class AppNavigationTest {
     }
 
     @Test
+    fun taskCheckboxIsLargeEnoughAndTogglesTask() {
+        signIn()
+        openTab("Tasks")
+
+        rule.onNodeWithContentDescription("Mark as completed")
+            .assertTouchHeightIsEqualTo(48.dp)
+            .assertTouchWidthIsEqualTo(48.dp)
+            .performClick()
+            .assertIsOn()
+        assertTrue(taskRepository.tasks.value.single().isCompleted)
+    }
+
+    @Test
+    fun addTaskDialogValidatesTitleAndOpensTimePickerFromField() {
+        signIn()
+        openTab("Tasks")
+        rule.onNodeWithContentDescription("Add task").performClick()
+
+        rule.onNodeWithText("Add").performClick()
+        rule.onNodeWithText("Title cannot be empty").assertIsDisplayed()
+
+        rule.onNode(hasSetTextAction() and hasText("Task title")).performTextReplacement("Essay")
+        rule.onNodeWithText("Title cannot be empty").assertDoesNotExist()
+
+        rule.onNodeWithText("Time / deadline").performClick()
+        rule.onNodeWithText("Select time").assertIsDisplayed()
+    }
+
+    @Test
+    fun addClassDialogKeepsInputAndFitsInLandscape() {
+        signIn()
+        openTab("Schedule")
+        rule.onNodeWithText("Tuesday").performClick()
+        rule.onNodeWithContentDescription("Add class").performClick()
+        rule.onNode(hasSetTextAction() and hasText("Subject")).performTextReplacement("Physics")
+
+        rule.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        rule.waitUntil(10_000) {
+            rule.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        }
+
+        rule.onNodeWithText("Physics").assertExists()
+        rule.onNodeWithText("Add").assertIsDisplayed()
+        rule.onNodeWithText("Day").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithContentDescription("Select end time").performScrollTo().performClick()
+        rule.onNodeWithText("OK").assertIsDisplayed().performClick()
+        rule.onNodeWithText("Cancel").performClick()
+
+        rule.onNodeWithText("No classes on Tuesday.").assertIsDisplayed()
+    }
+
+    @Test
     fun retryReloadsTasksAfterError() {
         taskRepository.isFailing = true
         signIn()
@@ -162,6 +220,7 @@ class AppNavigationTest {
         signIn()
         openTab("Tasks")
         openTab("Schedule")
+        openTab("Home")
 
         rule.onNodeWithContentDescription("Profile").performClick()
         rule.onNodeWithText("Sign out").performClick()
@@ -275,7 +334,11 @@ class AppNavigationTest {
         override suspend fun updateTask(taskId: String, title: String, time: String) {
             tasks.update { list -> list.map { if (it.id == taskId) it.copy(title = title, time = time) else it } }
         }
-        override suspend fun toggleTask(taskId: String, currentCompletedState: Boolean) = Unit
+        override suspend fun toggleTask(taskId: String, currentCompletedState: Boolean) {
+            tasks.update { list ->
+                list.map { if (it.id == taskId) it.copy(isCompleted = !currentCompletedState) else it }
+            }
+        }
         override suspend fun deleteTask(taskId: String) {
             tasks.update { list -> list.filterNot { it.id == taskId } }
         }
