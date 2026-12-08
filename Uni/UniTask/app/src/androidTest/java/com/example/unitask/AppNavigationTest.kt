@@ -19,6 +19,9 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.unitask.domain.analytics.AnalyticsTracker
+import com.example.unitask.domain.error.AppError
+import com.example.unitask.domain.error.AppException
 import com.example.unitask.domain.model.AuthUser
 import com.example.unitask.domain.model.BookDoc
 import com.example.unitask.domain.model.ClassItem
@@ -33,6 +36,8 @@ import com.example.unitask.domain.repository.TaskRepository
 import com.example.unitask.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import org.junit.Assert.assertEquals
@@ -60,6 +65,7 @@ class AppNavigationTest {
                 single<TaskRepository> { taskRepository }
                 single<BookRepository> { bookRepository }
                 single<UserPreferencesRepository> { preferencesRepository }
+                single<AnalyticsTracker> { NoOpAnalyticsTracker }
             }
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -111,7 +117,7 @@ class AppNavigationTest {
 
         rule.onNode(hasSetTextAction() and hasText(TASK_TITLE)).performTextReplacement("")
         rule.onNodeWithText("Save changes").performClick()
-        rule.onNodeWithText("Task title cannot be empty").assertIsDisplayed()
+        rule.onNodeWithText("Title cannot be empty").assertIsDisplayed()
 
         rule.onNode(hasSetTextAction() and hasText("Task title")).performTextReplacement("Edited")
         rule.activityRule.scenario.recreate()
@@ -133,7 +139,22 @@ class AppNavigationTest {
 
         rule.waitForIdle()
         assertOnTasks()
+        rule.onNodeWithText("Task deleted").assertIsDisplayed()
+        rule.onNodeWithText("Nothing here yet", substring = true).assertIsDisplayed()
         assertTrue(taskRepository.tasks.value.isEmpty())
+    }
+
+    @Test
+    fun retryReloadsTasksAfterError() {
+        taskRepository.isFailing = true
+        signIn()
+        openTab("Tasks")
+        rule.onNodeWithText("do not have access", substring = true).assertIsDisplayed()
+
+        taskRepository.isFailing = false
+        rule.onNodeWithText("Retry").performClick()
+
+        rule.onNodeWithText(TASK_TITLE).assertIsDisplayed()
     }
 
     @Test
@@ -162,7 +183,7 @@ class AppNavigationTest {
 
         // Nothing is cached for this topic, so the blocking error is shown instead.
         rule.onNodeWithText("Mathematics").performClick()
-        rule.onNodeWithText("No network").assertExists()
+        rule.onNodeWithText("No internet connection", substring = true).assertExists()
         assertEquals("Mathematics", preferencesRepository.preferences.value.selectedBookTopic)
         rule.onNodeWithText("Showing offline data", substring = true).assertDoesNotExist()
     }
@@ -217,11 +238,16 @@ class AppNavigationTest {
         }
     }
 
+    private object NoOpAnalyticsTracker : AnalyticsTracker {
+        override fun logScreen(screenName: String) = Unit
+        override fun logEvent(name: String, params: Map<String, String>) = Unit
+    }
+
     private class OfflineBookRepository : BookRepository {
         override fun observeBooks(topic: String): Flow<List<BookDoc>> = flowOf(
             if (topic == "Computer Science") listOf(BookDoc("/1", "Cached book", null, null)) else emptyList()
         )
-        override suspend fun refreshBooks(topic: String) = NetworkResult.Error("No network")
+        override suspend fun refreshBooks(topic: String) = NetworkResult.Error(AppError.NO_NETWORK)
     }
 
     private class FakeUserPreferencesRepository : UserPreferencesRepository {
@@ -237,7 +263,12 @@ class AppNavigationTest {
     private class FakeTaskRepository : TaskRepository {
         val tasks = MutableStateFlow(listOf(TaskItem("task1", TASK_TITLE, "12:00", false)))
 
-        override fun getTasksFlow(): Flow<List<TaskItem>> = tasks
+        var isFailing = false
+
+        override fun getTasksFlow(): Flow<List<TaskItem>> = flow {
+            if (isFailing) throw AppException(AppError.PERMISSION_DENIED)
+            emitAll(tasks)
+        }
         override fun getClassesFlow(): Flow<List<ClassItem>> = flowOf(emptyList())
         override suspend fun getTaskById(taskId: String) = tasks.value.find { it.id == taskId }
         override suspend fun addTask(title: String, time: String) = Unit
