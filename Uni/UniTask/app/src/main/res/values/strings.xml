@@ -3,6 +3,7 @@
 
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_open_settings">Open settings</string>
     <string name="action_retry">Retry</string>
 
     <string name="task_detail_title">Task details</string>
@@ -27,6 +28,7 @@
     <string name="error_not_signed_in">You are signed out. Please sign in again.</string>
     <string name="error_permission_denied">You do not have access to this data.</string>
     <string name="error_not_found">This item no longer exists.</string>
+    <string name="error_location_unavailable">Could not determine your location. Make sure location is turned on and try again.</string>
     <string name="error_unknown">Something went wrong. Please try again.</string>
     <string name="error_empty_title">Title cannot be empty</string>
     <string name="error_invalid_credentials">Incorrect email or password.</string>
@@ -51,6 +53,7 @@
     <string name="libraries_empty">No libraries found within 5 km.</string>
     <string name="libraries_prompt">Find places to study near you.</string>
     <string name="libraries_find">Find nearby libraries</string>
-    <string name="libraries_location_off">Location is turned off. Turn it on in the device settings and try again.</string>
-    <string name="libraries_permission_denied">Allow access to location to find nearby libraries.</string>
+    <string name="libraries_permission_denied">UniTask uses your approximate location only to find libraries within 5 km. Allow access to continue.</string>
+    <string name="libraries_permission_blocked">Location access is blocked for UniTask. To find libraries near you, open the app settings and allow Location under Permissions.</string>
+    <string name="libraries_allow_location">Allow location</string>
 </resources>

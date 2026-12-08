@@ -1,6 +1,12 @@
 package com.example.unitask.ui.components
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LocationOff
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.Button
@@ -23,36 +30,58 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.unitask.R
 import com.example.unitask.domain.model.LibraryItem
 import com.example.unitask.presentation.state.UiState
+import com.example.unitask.presentation.viewmodel.LocationDenial
 import com.example.unitask.ui.theme.Spacing
+
+private const val LOCATION_PERMISSION = Manifest.permission.ACCESS_COARSE_LOCATION
 
 @Composable
 fun NearbyLibrariesSection(
     librariesState: UiState<List<LibraryItem>>?,
+    locationDenial: LocationDenial?,
     onFetchLibraries: () -> Unit,
-    onPermissionDenied: () -> Unit
+    onPermissionDenied: (canAskAgain: Boolean) -> Unit
 ) {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
             onFetchLibraries()
         } else {
-            onPermissionDenied()
+            // After a refusal, false means that the system will not show the request again.
+            val canAskAgain = activity != null &&
+                ActivityCompat.shouldShowRequestPermissionRationale(activity, LOCATION_PERMISSION)
+            onPermissionDenied(canAskAgain)
         }
     }
     // Returns at once when the permission is already granted.
-    val requestLibraries = { permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
+    val requestLibraries = { permissionLauncher.launch(LOCATION_PERMISSION) }
+
+    // The user may come back from the app settings with the permission granted.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        val isGranted = ContextCompat.checkSelfPermission(context, LOCATION_PERMISSION) ==
+            PackageManager.PERMISSION_GRANTED
+        if (locationDenial != null && isGranted) onFetchLibraries()
+    }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.medium)
@@ -81,7 +110,13 @@ fun NearbyLibrariesSection(
             }
         }
 
-        if (librariesState == null) {
+        if (locationDenial != null) {
+            LocationDeniedCard(
+                denial = locationDenial,
+                onAskAgain = requestLibraries,
+                onOpenSettings = { context.openAppSettings() }
+            )
+        } else if (librariesState == null) {
             SectionCard {
                 EmptyState(
                     icon = Icons.Outlined.Place,
@@ -111,6 +146,44 @@ fun NearbyLibrariesSection(
             }
         }
     }
+}
+
+@Composable
+private fun LocationDeniedCard(
+    denial: LocationDenial,
+    onAskAgain: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    val isPermanent = denial == LocationDenial.PERMANENT
+    SectionCard {
+        EmptyState(
+            icon = Icons.Outlined.LocationOff,
+            text = stringResource(
+                if (isPermanent) R.string.libraries_permission_blocked else R.string.libraries_permission_denied
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (isPermanent) {
+                Button(onClick = onOpenSettings) {
+                    Text(stringResource(R.string.action_open_settings))
+                }
+                // Closing the request without an answer looks the same as a permanent refusal.
+                TextButton(onClick = onAskAgain) {
+                    Text(stringResource(R.string.action_retry))
+                }
+            } else {
+                Button(onClick = onAskAgain) {
+                    Text(stringResource(R.string.libraries_allow_location))
+                }
+            }
+        }
+    }
+}
+
+private fun Context.openAppSettings() {
+    startActivity(
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+    )
 }
 
 @Composable

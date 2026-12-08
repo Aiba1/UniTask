@@ -1,11 +1,8 @@
 package com.example.unitask.presentation.viewmodel
 
-import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.unitask.R
-import com.example.unitask.data.local.LocationHelper
 import com.example.unitask.domain.model.BookDoc
 import com.example.unitask.domain.model.ClassItem
 import com.example.unitask.domain.model.LibraryItem
@@ -43,6 +40,14 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class LocationDenial {
+    /** The system will ask again. */
+    CAN_ASK_AGAIN,
+
+    /** The system no longer shows the request, only the app settings can help. */
+    PERMANENT
+}
+
 data class DashboardUiState(
     val studentName: String = "Student",
     val tasksState: UiState<List<TaskItem>> = UiState.Loading,
@@ -52,7 +57,9 @@ data class DashboardUiState(
     val isShowingOfflineBooks: Boolean = false,
     val selectedBookTopic: String = UserPreferences.DEFAULT.selectedBookTopic,
     /** Null until the user asks for nearby libraries. */
-    val librariesState: UiState<List<LibraryItem>>? = null
+    val librariesState: UiState<List<LibraryItem>>? = null,
+    /** Set while the search is blocked by a missing location permission. */
+    val locationDenial: LocationDenial? = null
 ) {
     private val tasks: List<TaskItem>
         get() = (tasksState as? UiState.Success)?.data.orEmpty()
@@ -182,34 +189,22 @@ class DashboardViewModel(
         else -> UiState.Loading
     }
 
-    fun onFetchLibraries(context: Context) {
-        if (uiState.value.librariesState is UiState.Loading) return
-        _uiState.update { it.copy(librariesState = UiState.Loading) }
+    /** Called once the location permission is granted. */
+    fun onFetchLibraries() {
+        if (_uiState.value.librariesState is UiState.Loading) return
+        _uiState.update { it.copy(librariesState = UiState.Loading, locationDenial = null) }
         viewModelScope.launch {
-            val locationHelper = LocationHelper(context)
-            val location = locationHelper.getCurrentLocation()
-
-            if (location == null) {
-                _uiState.update {
-                    it.copy(librariesState = UiState.Error(R.string.libraries_location_off))
-                }
-                return@launch
+            val librariesState = when (val result = getNearbyLibrariesUseCase()) {
+                is NetworkResult.Success -> UiState.Success(result.data)
+                is NetworkResult.Error -> UiState.Error(result.error.toMessageRes())
             }
-
-            when (val result = getNearbyLibrariesUseCase(location.latitude, location.longitude)) {
-                is NetworkResult.Success -> {
-                    _uiState.update { it.copy(librariesState = UiState.Success(result.data)) }
-                }
-                is NetworkResult.Error -> {
-                    _uiState.update { it.copy(librariesState = UiState.Error(result.error.toMessageRes())) }
-                }
-            }
+            _uiState.update { it.copy(librariesState = librariesState) }
         }
     }
 
-    fun onLocationPermissionDenied() {
+    fun onLocationPermissionDenied(canAskAgain: Boolean) {
         _uiState.update {
-            it.copy(librariesState = UiState.Error(R.string.libraries_permission_denied))
+            it.copy(locationDenial = if (canAskAgain) LocationDenial.CAN_ASK_AGAIN else LocationDenial.PERMANENT)
         }
     }
 

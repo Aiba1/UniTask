@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unitask.domain.model.ClassItem
@@ -45,7 +44,6 @@ fun DashboardRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     UiEventEffect(viewModel.events, snackbar)
-    val context = LocalContext.current
 
     DashboardScreen(
         uiState = uiState,
@@ -57,7 +55,7 @@ fun DashboardRoute(
         onNavigateToSchedule = onNavigateToSchedule,
         onBookTopicSelected = viewModel::onBookTopicSelected,
         onRetryFetchBooks = viewModel::onRetryBooks,
-        onFetchLibraries = { viewModel.onFetchLibraries(context.applicationContext) },
+        onFetchLibraries = viewModel::onFetchLibraries,
         onPermissionDenied = viewModel::onLocationPermissionDenied
     )
 }
@@ -73,7 +71,7 @@ fun DashboardScreen(
     onBookTopicSelected: (String) -> Unit,
     onRetryFetchBooks: () -> Unit,
     onFetchLibraries: () -> Unit,
-    onPermissionDenied: () -> Unit,
+    onPermissionDenied: (canAskAgain: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHost: @Composable () -> Unit = {}
 ) {
@@ -113,6 +111,7 @@ fun DashboardScreen(
 
             NearbyLibrariesSection(
                 librariesState = uiState.librariesState,
+                locationDenial = uiState.locationDenial,
                 onFetchLibraries = onFetchLibraries,
                 onPermissionDenied = onPermissionDenied
             )

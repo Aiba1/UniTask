@@ -13,6 +13,7 @@ fun AppError.toMessageRes(): Int = when (this) {
     AppError.NOT_SIGNED_IN -> R.string.error_not_signed_in
     AppError.PERMISSION_DENIED -> R.string.error_permission_denied
     AppError.NOT_FOUND -> R.string.error_not_found
+    AppError.LOCATION_UNAVAILABLE -> R.string.error_location_unavailable
     AppError.EMPTY_TITLE -> R.string.error_empty_title
     AppError.WEAK_PASSWORD -> R.string.error_password_short
     AppError.INVALID_CREDENTIALS -> R.string.error_invalid_credentials

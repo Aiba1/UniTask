@@ -1,11 +1,13 @@
 package com.example.unitask.di
 
 import com.example.unitask.data.analytics.FirebaseAnalyticsTracker
+import com.example.unitask.data.local.LocationHelper
 import com.example.unitask.data.local.UserPreferencesRepositoryImpl
 import com.example.unitask.data.repository.AuthRepositoryImpl
 import com.example.unitask.data.repository.BookRepositoryImpl
 import com.example.unitask.data.repository.TaskRepositoryImpl
 import com.example.unitask.domain.analytics.AnalyticsTracker
+import com.example.unitask.domain.location.LocationProvider
 import com.example.unitask.domain.repository.AuthRepository
 import com.example.unitask.domain.repository.BookRepository
 import com.example.unitask.domain.repository.TaskRepository
@@ -40,6 +42,7 @@ import com.example.unitask.presentation.viewmodel.SettingsViewModel
 import com.example.unitask.presentation.viewmodel.TaskDetailViewModel
 import com.example.unitask.presentation.viewmodel.TasksViewModel
 import com.example.unitask.presentation.viewmodel.ThemeViewModel
+import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -54,6 +57,8 @@ val appModule = module {
     }
 
     single<AnalyticsTracker> { FirebaseAnalyticsTracker(analytics = get()) }
+
+    single<LocationProvider> { LocationHelper(androidContext()) }
 
     single<BookRepository> { BookRepositoryImpl(openLibraryApi = get(), bookDao = get()) }
 
