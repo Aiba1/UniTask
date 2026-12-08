@@ -97,6 +97,7 @@ fun DashboardScreen(
 
         RecommendedBooksSection(
             booksState = uiState.booksState,
+            isShowingOfflineData = uiState.isShowingOfflineBooks,
             selectedTopic = uiState.selectedBookTopic,
             onTopicSelected = onBookTopicSelected,
             onRetry = onRetryFetchBooks

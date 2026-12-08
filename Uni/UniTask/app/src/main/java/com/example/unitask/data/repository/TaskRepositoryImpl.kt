@@ -3,10 +3,8 @@ package com.example.unitask.data.repository
 import android.util.Log
 import com.example.unitask.data.mapper.toDomain
 import com.example.unitask.data.remote.api.LibraryApi
-import com.example.unitask.data.remote.api.OpenLibraryApi
 import com.example.unitask.data.remote.dto.ClassDto
 import com.example.unitask.data.remote.dto.TaskDto
-import com.example.unitask.domain.model.BookDoc
 import com.example.unitask.domain.model.ClassItem
 import com.example.unitask.domain.model.LibraryItem
 import com.example.unitask.domain.model.TaskItem
@@ -29,7 +27,6 @@ class TaskRepositoryImpl(
     private val firestore: FirebaseFirestore,
     private val auth: FirebaseAuth,
     private val analytics: FirebaseAnalytics,
-    private val openLibraryApi: OpenLibraryApi,
     private val libraryApi: LibraryApi
 ) : TaskRepository {
 
@@ -200,22 +197,6 @@ class TaskRepositoryImpl(
         if (uid == null || classId.isBlank()) return
         Log.d(TAG, "deleteClass: classId=$classId for users/$uid/classes")
         firestore.collection("users").document(uid).collection("classes").document(classId).delete().await()
-    }
-
-    override suspend fun fetchRecommendedBooks(query: String): NetworkResult<List<BookDoc>> {
-        return try {
-            val response = openLibraryApi.searchBooks(query = query, limit = 8)
-            val books = response.docs?.map { dto -> dto.toDomain() } ?: emptyList()
-            NetworkResult.Success(books)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: IOException) {
-            NetworkResult.Error("No internet connection. Please check your network and try again.")
-        } catch (e: HttpException) {
-            NetworkResult.Error("Server error (${e.code()}). Please try again later.")
-        } catch (e: Exception) {
-            NetworkResult.Error("An unexpected error occurred: ${e.localizedMessage}")
-        }
     }
 
     override suspend fun fetchNearbyLibraries(latitude: Double, longitude: Double): NetworkResult<List<LibraryItem>> {

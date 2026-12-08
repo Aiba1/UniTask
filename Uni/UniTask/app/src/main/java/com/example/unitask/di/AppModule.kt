@@ -1,8 +1,10 @@
 package com.example.unitask.di
 
 import com.example.unitask.data.repository.AuthRepositoryImpl
+import com.example.unitask.data.repository.BookRepositoryImpl
 import com.example.unitask.data.repository.TaskRepositoryImpl
 import com.example.unitask.domain.repository.AuthRepository
+import com.example.unitask.domain.repository.BookRepository
 import com.example.unitask.domain.repository.TaskRepository
 import com.example.unitask.domain.usecase.AddClassUseCase
 import com.example.unitask.domain.usecase.AddTaskUseCase
@@ -15,6 +17,7 @@ import com.example.unitask.domain.usecase.GetRecommendedBooksUseCase
 import com.example.unitask.domain.usecase.GetTaskByIdUseCase
 import com.example.unitask.domain.usecase.GetTasksUseCase
 import com.example.unitask.domain.usecase.ObserveCurrentUserUseCase
+import com.example.unitask.domain.usecase.RefreshBooksUseCase
 import com.example.unitask.domain.usecase.SignInUseCase
 import com.example.unitask.domain.usecase.SignOutUseCase
 import com.example.unitask.domain.usecase.SignUpUseCase
@@ -41,12 +44,13 @@ val appModule = module {
         )
     }
 
+    single<BookRepository> { BookRepositoryImpl(openLibraryApi = get(), bookDao = get()) }
+
     single<TaskRepository> {
         TaskRepositoryImpl(
             firestore = get(),
             auth = get(),
             analytics = get(),
-            openLibraryApi = get(),
             libraryApi = get()
         )
     }
@@ -63,6 +67,7 @@ val appModule = module {
     factoryOf(::DeleteClassUseCase)
 
     factoryOf(::GetRecommendedBooksUseCase)
+    factoryOf(::RefreshBooksUseCase)
     factoryOf(::GetNearbyLibrariesUseCase)
 
     factoryOf(::SignInUseCase)

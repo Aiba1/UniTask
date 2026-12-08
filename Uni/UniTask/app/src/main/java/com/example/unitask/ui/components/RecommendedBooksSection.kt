@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
@@ -31,10 +32,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unitask.R
 import com.example.unitask.domain.model.BookDoc
 import com.example.unitask.presentation.state.UiState
 import com.example.unitask.ui.theme.Spacing
@@ -44,6 +47,7 @@ val BOOK_TOPICS = listOf("Computer Science", "Mathematics", "Programming", "Hist
 @Composable
 fun RecommendedBooksSection(
     booksState: UiState<List<BookDoc>>,
+    isShowingOfflineData: Boolean,
     selectedTopic: String,
     onTopicSelected: (String) -> Unit,
     onRetry: () -> Unit
@@ -112,6 +116,10 @@ fun RecommendedBooksSection(
                     )
                 }
             }
+        }
+
+        if (isShowingOfflineData) {
+            OfflineDataBanner()
         }
 
         // State Renderer
@@ -206,6 +214,32 @@ fun RecommendedBooksSection(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun OfflineDataBanner() {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(Spacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.CloudOff,
+                contentDescription = null,
+                modifier = Modifier.size(Spacing.large)
+            )
+            Text(
+                text = stringResource(R.string.books_offline_data),
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
     }
 }

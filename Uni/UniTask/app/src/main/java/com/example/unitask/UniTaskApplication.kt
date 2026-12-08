@@ -2,6 +2,7 @@ package com.example.unitask
 
 import android.app.Application
 import com.example.unitask.di.appModule
+import com.example.unitask.di.databaseModule
 import com.example.unitask.di.firebaseModule
 import com.example.unitask.di.networkModule
 import org.koin.android.ext.koin.androidContext
@@ -15,7 +16,7 @@ class UniTaskApplication : Application() {
         startKoin {
             androidLogger()
             androidContext(this@UniTaskApplication)
-            modules(firebaseModule, networkModule, appModule)
+            modules(firebaseModule, networkModule, databaseModule, appModule)
         }
     }
 }

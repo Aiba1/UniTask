@@ -14,6 +14,7 @@ import com.example.unitask.domain.usecase.GetNearbyLibrariesUseCase
 import com.example.unitask.domain.usecase.GetRecommendedBooksUseCase
 import com.example.unitask.domain.usecase.GetTasksUseCase
 import com.example.unitask.domain.usecase.ObserveCurrentUserUseCase
+import com.example.unitask.domain.usecase.RefreshBooksUseCase
 import com.example.unitask.domain.usecase.ToggleTaskUseCase
 import com.example.unitask.presentation.state.UiState
 import kotlinx.coroutines.Job
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -32,6 +34,8 @@ data class DashboardUiState(
     val tasksState: UiState<List<TaskItem>> = UiState.Loading,
     val classesState: UiState<List<ClassItem>> = UiState.Loading,
     val booksState: UiState<List<BookDoc>> = UiState.Loading,
+    /** The last refresh failed and [booksState] holds books from the cache. */
+    val isShowingOfflineBooks: Boolean = false,
     val selectedBookTopic: String = "Computer Science",
     val librariesState: UiState<List<LibraryItem>> = UiState.Error("Tap 'Find Nearby Libraries 📍' to locate study spaces near you.")
 ) {
@@ -52,6 +56,7 @@ class DashboardViewModel(
     private val getClassesUseCase: GetClassesUseCase,
     private val toggleTaskUseCase: ToggleTaskUseCase,
     private val getRecommendedBooksUseCase: GetRecommendedBooksUseCase,
+    private val refreshBooksUseCase: RefreshBooksUseCase,
     private val getNearbyLibrariesUseCase: GetNearbyLibrariesUseCase,
     private val observeCurrentUserUseCase: ObserveCurrentUserUseCase
 ) : ViewModel() {
@@ -101,20 +106,43 @@ class DashboardViewModel(
 
     fun onRetryBooks() = loadBooks(_uiState.value.selectedBookTopic)
 
+    /** Shows cached books right away and refreshes them from the network in the background. */
     private fun loadBooks(topic: String) {
         // A slow response for the previous topic must not overwrite the current one.
         booksJob?.cancel()
-        _uiState.update { it.copy(selectedBookTopic = topic, booksState = UiState.Loading) }
-        booksJob = viewModelScope.launch {
-            when (val result = getRecommendedBooksUseCase(query = topic)) {
-                is NetworkResult.Success -> {
-                    _uiState.update { it.copy(booksState = UiState.Success(result.data)) }
-                }
-                is NetworkResult.Error -> {
-                    _uiState.update { it.copy(booksState = UiState.Error(result.message)) }
-                }
-            }
+        _uiState.update {
+            val keepBooks = topic == it.selectedBookTopic && it.booksState is UiState.Success
+            it.copy(
+                selectedBookTopic = topic,
+                booksState = if (keepBooks) it.booksState else UiState.Loading,
+                isShowingOfflineBooks = false
+            )
         }
+        booksJob = viewModelScope.launch {
+            val refreshResult = MutableStateFlow<NetworkResult<Int>?>(null)
+            launch { refreshResult.value = refreshBooksUseCase(topic) }
+
+            combine(getRecommendedBooksUseCase(topic), refreshResult, ::Pair)
+                .catch { e ->
+                    _uiState.update { it.copy(booksState = UiState.Error(e.localizedMessage ?: "Failed to load books")) }
+                }
+                .collect { (books, result) ->
+                    _uiState.update {
+                        it.copy(
+                            booksState = booksState(books, result),
+                            isShowingOfflineBooks = books.isNotEmpty() && result is NetworkResult.Error
+                        )
+                    }
+                }
+        }
+    }
+
+    private fun booksState(books: List<BookDoc>, refresh: NetworkResult<Int>?): UiState<List<BookDoc>> = when {
+        books.isNotEmpty() -> UiState.Success(books)
+        refresh is NetworkResult.Error -> UiState.Error(refresh.message)
+        refresh is NetworkResult.Success && refresh.data == 0 -> UiState.Success(emptyList())
+        // Still refreshing, or the refreshed rows have not been emitted by the database yet.
+        else -> UiState.Loading
     }
 
     fun onFetchLibraries(context: Context) {

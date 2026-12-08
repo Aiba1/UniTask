@@ -1,6 +1,5 @@
 package com.example.unitask.domain.repository
 
-import com.example.unitask.domain.model.BookDoc
 import com.example.unitask.domain.model.ClassItem
 import com.example.unitask.domain.model.LibraryItem
 import com.example.unitask.domain.model.TaskItem
@@ -16,6 +15,5 @@ interface TaskRepository {
     suspend fun deleteTask(taskId: String)
     suspend fun addClass(title: String, time: String, room: String, day: String)
     suspend fun deleteClass(classId: String)
-    suspend fun fetchRecommendedBooks(query: String = "computer science"): NetworkResult<List<BookDoc>>
     suspend fun fetchNearbyLibraries(latitude: Double, longitude: Double): NetworkResult<List<LibraryItem>>
 }

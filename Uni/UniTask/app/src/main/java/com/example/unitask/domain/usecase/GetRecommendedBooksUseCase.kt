@@ -1,13 +1,11 @@
 package com.example.unitask.domain.usecase
 
 import com.example.unitask.domain.model.BookDoc
-import com.example.unitask.domain.repository.NetworkResult
-import com.example.unitask.domain.repository.TaskRepository
+import com.example.unitask.domain.repository.BookRepository
+import kotlinx.coroutines.flow.Flow
 
 class GetRecommendedBooksUseCase(
-    private val taskRepository: TaskRepository
+    private val bookRepository: BookRepository
 ) {
-    suspend operator fun invoke(query: String = "computer science"): NetworkResult<List<BookDoc>> {
-        return taskRepository.fetchRecommendedBooks(query)
-    }
+    operator fun invoke(topic: String): Flow<List<BookDoc>> = bookRepository.observeBooks(topic)
 }
