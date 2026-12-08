@@ -20,6 +20,7 @@ import com.example.unitask.domain.repository.TaskRepository
 import com.google.firebase.analytics.logEvent
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.CollectionReference
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.CancellationException
@@ -41,82 +42,40 @@ class TaskRepositoryImpl(
         private const val CLASSES = "classes"
     }
 
-    override fun getTasksFlow(): Flow<List<TaskItem>> = callbackFlow {
-        var listenerRegistration: ListenerRegistration? = null
+    override fun getTasksFlow(): Flow<List<TaskItem>> =
+        observeUserCollection(TASKS) { it.toObject(TaskDto::class.java)?.toDomain() }
+
+    override fun getClassesFlow(): Flow<List<ClassItem>> =
+        observeUserCollection(CLASSES) { it.toObject(ClassDto::class.java)?.toDomain() }
+
+    /** Follows users/{uid}/[name], switching to another user's data when the account changes. */
+    private fun <T : Any> observeUserCollection(
+        name: String,
+        mapper: (DocumentSnapshot) -> T?
+    ): Flow<List<T>> = callbackFlow {
+        var registration: ListenerRegistration? = null
 
         val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+            registration?.remove()
             val uid = firebaseAuth.currentUser?.uid
-            listenerRegistration?.remove()
             if (uid == null) {
-                Log.d(TAG, "getTasksFlow: uid is null, emitting emptyList")
+                registration = null
                 trySend(emptyList())
-            } else {
-                Log.d(TAG, "getTasksFlow: subscribing to users/$uid/tasks")
-                listenerRegistration = firestore.collection("users")
-                    .document(uid)
-                    .collection(TASKS)
-                    .addSnapshotListener { snapshot, error ->
-                        if (error != null) {
-                            Log.e(TAG, "getTasksFlow error for uid=$uid", error)
-                            close(error.toAppException())
-                            return@addSnapshotListener
-                        }
-                        if (snapshot != null) {
-                            val items = snapshot.documents.mapNotNull { doc ->
-                                doc.toObject(TaskDto::class.java)?.toDomain()
-                            }
-                            Log.d(TAG, "getTasksFlow: received ${items.size} tasks for uid=$uid")
-                            trySend(items)
-                        }
-                    }
+                return@AuthStateListener
+            }
+            registration = userCollection(uid, name).addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e(TAG, "Listening to $name failed", error)
+                    close(error.toAppException())
+                } else if (snapshot != null) {
+                    trySend(snapshot.documents.mapNotNull(mapper))
+                }
             }
         }
-
         auth.addAuthStateListener(authListener)
 
         awaitClose {
-            Log.d(TAG, "getTasksFlow: closing subscription listener")
-            listenerRegistration?.remove()
-            auth.removeAuthStateListener(authListener)
-        }
-    }
-
-    override fun getClassesFlow(): Flow<List<ClassItem>> = callbackFlow {
-        var listenerRegistration: ListenerRegistration? = null
-
-        val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-            val uid = firebaseAuth.currentUser?.uid
-            listenerRegistration?.remove()
-            if (uid == null) {
-                Log.d(TAG, "getClassesFlow: uid is null, emitting emptyList")
-                trySend(emptyList())
-            } else {
-                Log.d(TAG, "getClassesFlow: subscribing to users/$uid/classes")
-                listenerRegistration = firestore.collection("users")
-                    .document(uid)
-                    .collection(CLASSES)
-                    .addSnapshotListener { snapshot, error ->
-                        if (error != null) {
-                            Log.e(TAG, "getClassesFlow error for uid=$uid", error)
-                            close(error.toAppException())
-                            return@addSnapshotListener
-                        }
-                        if (snapshot != null) {
-                            val items = snapshot.documents.mapNotNull { doc ->
-                                doc.toObject(ClassDto::class.java)?.toDomain()
-                            }
-                            Log.d(TAG, "getClassesFlow: received ${items.size} classes for uid=$uid")
-                            trySend(items)
-                        }
-                    }
-            }
-        }
-
-        auth.addAuthStateListener(authListener)
-
-        awaitClose {
-            Log.d(TAG, "getClassesFlow: closing subscription listener")
-            listenerRegistration?.remove()
+            registration?.remove()
             auth.removeAuthStateListener(authListener)
         }
     }
@@ -172,8 +131,11 @@ class TaskRepositoryImpl(
 
     private fun userCollection(name: String): CollectionReference {
         val uid = auth.currentUser?.uid ?: throw AppException(AppError.NOT_SIGNED_IN)
-        return firestore.collection("users").document(uid).collection(name)
+        return userCollection(uid, name)
     }
+
+    private fun userCollection(uid: String, name: String): CollectionReference =
+        firestore.collection("users").document(uid).collection(name)
 
     override suspend fun fetchNearbyLibraries(latitude: Double, longitude: Double): NetworkResult<List<LibraryItem>> {
         return try {
