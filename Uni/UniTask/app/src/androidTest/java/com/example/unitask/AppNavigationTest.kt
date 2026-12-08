@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -23,10 +24,13 @@ import com.example.unitask.domain.model.BookDoc
 import com.example.unitask.domain.model.ClassItem
 import com.example.unitask.domain.model.LibraryItem
 import com.example.unitask.domain.model.TaskItem
+import com.example.unitask.domain.model.ThemeMode
+import com.example.unitask.domain.model.UserPreferences
 import com.example.unitask.domain.repository.AuthRepository
 import com.example.unitask.domain.repository.BookRepository
 import com.example.unitask.domain.repository.NetworkResult
 import com.example.unitask.domain.repository.TaskRepository
+import com.example.unitask.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -46,6 +50,7 @@ class AppNavigationTest {
     private val authRepository = FakeAuthRepository()
     private val taskRepository = FakeTaskRepository()
     private val bookRepository = OfflineBookRepository()
+    private val preferencesRepository = FakeUserPreferencesRepository()
 
     init {
         // Runs before the rule launches MainActivity.
@@ -54,6 +59,7 @@ class AppNavigationTest {
                 single<AuthRepository> { authRepository }
                 single<TaskRepository> { taskRepository }
                 single<BookRepository> { bookRepository }
+                single<UserPreferencesRepository> { preferencesRepository }
             }
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -157,7 +163,21 @@ class AppNavigationTest {
         // Nothing is cached for this topic, so the blocking error is shown instead.
         rule.onNodeWithText("Mathematics").performClick()
         rule.onNodeWithText("No network").assertExists()
+        assertEquals("Mathematics", preferencesRepository.preferences.value.selectedBookTopic)
         rule.onNodeWithText("Showing offline data", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun themeIsChangedFromSettings() {
+        signIn()
+        rule.onNodeWithContentDescription("Profile").performClick()
+        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Dark").performClick().assertIsSelected()
+        assertEquals(ThemeMode.DARK, preferencesRepository.preferences.value.themeMode)
+
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.waitForIdle()
+        assertOnHome()
     }
 
     private fun isButton() = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
@@ -202,6 +222,16 @@ class AppNavigationTest {
             if (topic == "Computer Science") listOf(BookDoc("/1", "Cached book", null, null)) else emptyList()
         )
         override suspend fun refreshBooks(topic: String) = NetworkResult.Error("No network")
+    }
+
+    private class FakeUserPreferencesRepository : UserPreferencesRepository {
+        override val preferences = MutableStateFlow(UserPreferences.DEFAULT)
+        override suspend fun setThemeMode(themeMode: ThemeMode) {
+            preferences.update { it.copy(themeMode = themeMode) }
+        }
+        override suspend fun setSelectedBookTopic(topic: String) {
+            preferences.update { it.copy(selectedBookTopic = topic) }
+        }
     }
 
     private class FakeTaskRepository : TaskRepository {

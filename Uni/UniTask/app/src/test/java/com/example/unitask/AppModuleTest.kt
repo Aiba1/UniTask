@@ -1,5 +1,6 @@
 package com.example.unitask
 
+import androidx.datastore.core.DataStore
 import androidx.lifecycle.SavedStateHandle
 import com.example.unitask.data.local.BookDao
 import com.example.unitask.data.remote.api.LibraryApi
@@ -26,6 +27,7 @@ class AppModuleTest {
                 FirebaseAnalytics::class,
                 FirebaseMessaging::class,
                 BookDao::class,
+                DataStore::class,
                 OpenLibraryApi::class,
                 LibraryApi::class,
                 SavedStateHandle::class
