@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.outlined.ExitToApp
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -27,14 +28,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unitask.R
 import com.example.unitask.ui.theme.Spacing
 
 @Composable
 fun TopHeaderBar(
     studentName: String = "User",
+    onSettingsClick: () -> Unit = {},
     onSignOutClick: (() -> Unit)? = null
 ) {
     var showMenu by remember { mutableStateOf(false) }
@@ -107,6 +111,16 @@ fun TopHeaderBar(
                             text = { Text(text = "Student: $studentName", fontWeight = FontWeight.SemiBold) },
                             onClick = { showMenu = false },
                             enabled = false
+                        )
+                        DropdownMenuItem(
+                            text = { Text(text = stringResource(R.string.settings_title)) },
+                            leadingIcon = {
+                                Icon(imageVector = Icons.Outlined.Settings, contentDescription = null)
+                            },
+                            onClick = {
+                                showMenu = false
+                                onSettingsClick()
+                            }
                         )
                         if (onSignOutClick != null) {
                             DropdownMenuItem(

@@ -30,6 +30,7 @@ import com.example.unitask.ui.screens.ClassesRoute
 import com.example.unitask.ui.screens.DashboardRoute
 import com.example.unitask.ui.screens.LoginRoute
 import com.example.unitask.ui.screens.ScheduleRoute
+import com.example.unitask.ui.screens.SettingsRoute
 import com.example.unitask.ui.screens.TaskDetailRoute
 import com.example.unitask.ui.screens.TasksRoute
 import org.koin.androidx.compose.koinViewModel
@@ -84,6 +85,9 @@ fun AppNavigation(
             if (isTopLevel) {
                 TopHeaderBar(
                     studentName = session.displayName,
+                    onSettingsClick = {
+                        navController.navigate(Screen.Settings.route) { launchSingleTop = true }
+                    },
                     onSignOutClick = sessionViewModel::onSignOutClick
                 )
             }
@@ -133,6 +137,13 @@ fun AppNavigation(
                 }
                 composable(Screen.Classes.route) {
                     ClassesRoute()
+                }
+                composable(Screen.Settings.route) {
+                    SettingsRoute(
+                        onBackClick = {
+                            navController.popBackStack(Screen.Settings.route, inclusive = true)
+                        }
+                    )
                 }
                 composable(
                     route = Screen.TaskDetail.route,

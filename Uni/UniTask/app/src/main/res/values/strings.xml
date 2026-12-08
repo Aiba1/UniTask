@@ -13,4 +13,11 @@
     <string name="task_detail_save">Save changes</string>
 
     <string name="books_offline_data">Showing offline data. Connect to the internet and refresh.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">Same as system</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_save_failed">Could not save the setting. Please try again.</string>
 </resources>

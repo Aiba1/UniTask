@@ -1,11 +1,13 @@
 package com.example.unitask.di
 
+import com.example.unitask.data.local.UserPreferencesRepositoryImpl
 import com.example.unitask.data.repository.AuthRepositoryImpl
 import com.example.unitask.data.repository.BookRepositoryImpl
 import com.example.unitask.data.repository.TaskRepositoryImpl
 import com.example.unitask.domain.repository.AuthRepository
 import com.example.unitask.domain.repository.BookRepository
 import com.example.unitask.domain.repository.TaskRepository
+import com.example.unitask.domain.repository.UserPreferencesRepository
 import com.example.unitask.domain.usecase.AddClassUseCase
 import com.example.unitask.domain.usecase.AddTaskUseCase
 import com.example.unitask.domain.usecase.DeleteClassUseCase
@@ -17,7 +19,10 @@ import com.example.unitask.domain.usecase.GetRecommendedBooksUseCase
 import com.example.unitask.domain.usecase.GetTaskByIdUseCase
 import com.example.unitask.domain.usecase.GetTasksUseCase
 import com.example.unitask.domain.usecase.ObserveCurrentUserUseCase
+import com.example.unitask.domain.usecase.ObserveUserPreferencesUseCase
 import com.example.unitask.domain.usecase.RefreshBooksUseCase
+import com.example.unitask.domain.usecase.SetSelectedBookTopicUseCase
+import com.example.unitask.domain.usecase.SetThemeModeUseCase
 import com.example.unitask.domain.usecase.SignInUseCase
 import com.example.unitask.domain.usecase.SignOutUseCase
 import com.example.unitask.domain.usecase.SignUpUseCase
@@ -29,8 +34,10 @@ import com.example.unitask.presentation.viewmodel.ClassesViewModel
 import com.example.unitask.presentation.viewmodel.DashboardViewModel
 import com.example.unitask.presentation.viewmodel.ScheduleViewModel
 import com.example.unitask.presentation.viewmodel.SessionViewModel
+import com.example.unitask.presentation.viewmodel.SettingsViewModel
 import com.example.unitask.presentation.viewmodel.TaskDetailViewModel
 import com.example.unitask.presentation.viewmodel.TasksViewModel
+import com.example.unitask.presentation.viewmodel.ThemeViewModel
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -45,6 +52,8 @@ val appModule = module {
     }
 
     single<BookRepository> { BookRepositoryImpl(openLibraryApi = get(), bookDao = get()) }
+
+    single<UserPreferencesRepository> { UserPreferencesRepositoryImpl(dataStore = get()) }
 
     single<TaskRepository> {
         TaskRepositoryImpl(
@@ -77,6 +86,11 @@ val appModule = module {
     factoryOf(::GetCurrentUserUseCase)
     factoryOf(::ValidateAuthInputUseCase)
 
+    factoryOf(::ObserveUserPreferencesUseCase)
+    factoryOf(::SetThemeModeUseCase)
+    factoryOf(::SetSelectedBookTopicUseCase)
+
+    viewModelOf(::ThemeViewModel)
     viewModelOf(::SessionViewModel)
     viewModelOf(::AuthViewModel)
     viewModelOf(::DashboardViewModel)
@@ -84,4 +98,5 @@ val appModule = module {
     viewModelOf(::ScheduleViewModel)
     viewModelOf(::ClassesViewModel)
     viewModelOf(::TaskDetailViewModel)
+    viewModelOf(::SettingsViewModel)
 }

@@ -1,6 +1,7 @@
 package com.example.unitask.presentation.viewmodel
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.unitask.data.local.LocationHelper
@@ -8,15 +9,19 @@ import com.example.unitask.domain.model.BookDoc
 import com.example.unitask.domain.model.ClassItem
 import com.example.unitask.domain.model.LibraryItem
 import com.example.unitask.domain.model.TaskItem
+import com.example.unitask.domain.model.UserPreferences
 import com.example.unitask.domain.repository.NetworkResult
 import com.example.unitask.domain.usecase.GetClassesUseCase
 import com.example.unitask.domain.usecase.GetNearbyLibrariesUseCase
 import com.example.unitask.domain.usecase.GetRecommendedBooksUseCase
 import com.example.unitask.domain.usecase.GetTasksUseCase
 import com.example.unitask.domain.usecase.ObserveCurrentUserUseCase
+import com.example.unitask.domain.usecase.ObserveUserPreferencesUseCase
 import com.example.unitask.domain.usecase.RefreshBooksUseCase
+import com.example.unitask.domain.usecase.SetSelectedBookTopicUseCase
 import com.example.unitask.domain.usecase.ToggleTaskUseCase
 import com.example.unitask.presentation.state.UiState
+import java.io.IOException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -36,7 +42,7 @@ data class DashboardUiState(
     val booksState: UiState<List<BookDoc>> = UiState.Loading,
     /** The last refresh failed and [booksState] holds books from the cache. */
     val isShowingOfflineBooks: Boolean = false,
-    val selectedBookTopic: String = "Computer Science",
+    val selectedBookTopic: String = UserPreferences.DEFAULT.selectedBookTopic,
     val librariesState: UiState<List<LibraryItem>> = UiState.Error("Tap 'Find Nearby Libraries 📍' to locate study spaces near you.")
 ) {
     val tasks: List<TaskItem>
@@ -58,7 +64,9 @@ class DashboardViewModel(
     private val getRecommendedBooksUseCase: GetRecommendedBooksUseCase,
     private val refreshBooksUseCase: RefreshBooksUseCase,
     private val getNearbyLibrariesUseCase: GetNearbyLibrariesUseCase,
-    private val observeCurrentUserUseCase: ObserveCurrentUserUseCase
+    private val observeCurrentUserUseCase: ObserveCurrentUserUseCase,
+    private val observeUserPreferencesUseCase: ObserveUserPreferencesUseCase,
+    private val setSelectedBookTopicUseCase: SetSelectedBookTopicUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState())
@@ -70,7 +78,13 @@ class DashboardViewModel(
         observeUser()
         observeTasks()
         observeClasses()
-        loadBooks(uiState.value.selectedBookTopic)
+        loadSavedBookTopic()
+    }
+
+    private fun loadSavedBookTopic() {
+        viewModelScope.launch {
+            loadBooks(observeUserPreferencesUseCase().first().selectedBookTopic)
+        }
     }
 
     private fun observeUser() {
@@ -102,7 +116,17 @@ class DashboardViewModel(
             .launchIn(viewModelScope)
     }
 
-    fun onBookTopicSelected(topic: String) = loadBooks(topic)
+    fun onBookTopicSelected(topic: String) {
+        loadBooks(topic)
+        viewModelScope.launch {
+            try {
+                setSelectedBookTopicUseCase(topic)
+            } catch (e: IOException) {
+                // The books are already loading; only the choice for the next launch is lost.
+                Log.w(TAG, "Could not save the selected book topic", e)
+            }
+        }
+    }
 
     fun onRetryBooks() = loadBooks(_uiState.value.selectedBookTopic)
 
@@ -182,5 +206,9 @@ class DashboardViewModel(
                 toggleTaskUseCase(taskId, currentCompletedState)
             } catch (_: Exception) {}
         }
+    }
+
+    private companion object {
+        const val TAG = "UniTaskDashboard"
     }
 }
