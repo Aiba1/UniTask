@@ -1,27 +1,21 @@
 package com.example.unitask.presentation.viewmodel
 
 import android.util.Log
-import android.util.Patterns
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.unitask.domain.model.AuthUser
-import com.example.unitask.domain.repository.AuthRepository
+import com.example.unitask.domain.usecase.AuthInputError
 import com.example.unitask.domain.usecase.SignInUseCase
-import com.example.unitask.domain.usecase.SignOutUseCase
 import com.example.unitask.domain.usecase.SignUpUseCase
+import com.example.unitask.domain.usecase.ValidateAuthInputUseCase
 import com.google.firebase.FirebaseNetworkException
-import com.google.firebase.analytics.FirebaseAnalytics
-import com.google.firebase.analytics.logEvent
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 fun Throwable.toUserMessage(): String = when (this) {
@@ -32,139 +26,103 @@ fun Throwable.toUserMessage(): String = when (this) {
     else -> message ?: "Something went wrong. Please try again."
 }
 
+private fun AuthInputError.toUserMessage(): String = when (this) {
+    AuthInputError.EMAIL_EMPTY -> "Please enter an email"
+    AuthInputError.EMAIL_INVALID -> "Please enter a valid email address"
+    AuthInputError.PASSWORD_TOO_SHORT -> "Password must be at least 6 characters"
+    AuthInputError.NAME_EMPTY -> "Please enter your name"
+}
+
+data class AuthUiState(
+    val email: String = "",
+    val password: String = "",
+    val displayName: String = "",
+    val isSignUpMode: Boolean = false,
+    val isPasswordVisible: Boolean = false,
+    val isLoading: Boolean = false,
+    val emailError: String? = null,
+    val passwordError: String? = null,
+    val nameError: String? = null,
+    val generalError: String? = null
+)
+
 class AuthViewModel(
-    private val authRepository: AuthRepository,
+    private val validateAuthInputUseCase: ValidateAuthInputUseCase,
     private val signInUseCase: SignInUseCase,
-    private val signUpUseCase: SignUpUseCase,
-    private val signOutUseCase: SignOutUseCase,
-    private val analytics: FirebaseAnalytics
+    private val signUpUseCase: SignUpUseCase
 ) : ViewModel() {
 
-    companion object {
-        private const val TAG = "UniTaskVM"
-    }
-
-    val currentUserId: String?
-        get() = authRepository.currentUserId
-
-    val uid: StateFlow<String?> = authRepository.authState.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.Eagerly,
-        initialValue = authRepository.currentUserId
-    )
-
-    val currentUser: AuthUser?
-        get() = authRepository.getCurrentUser()
-
-    var email by mutableStateOf("")
-        private set
-
-    var password by mutableStateOf("")
-        private set
-
-    var displayName by mutableStateOf("")
-        private set
-
-    var isSignUpMode by mutableStateOf(false)
-        private set
-
-    var isPasswordVisible by mutableStateOf(false)
-        private set
-
-    var isLoading by mutableStateOf(false)
-        private set
-
-    var errorMessage by mutableStateOf<String?>(null)
-        private set
-
-    fun logScreen(screenName: String) {
-        analytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW) {
-            param(FirebaseAnalytics.Param.SCREEN_NAME, screenName)
-        }
-    }
+    private val _uiState = MutableStateFlow(AuthUiState())
+    val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
     fun onEmailChange(newEmail: String) {
-        email = newEmail
-        errorMessage = null
+        _uiState.update { it.copy(email = newEmail, emailError = null, generalError = null) }
     }
 
     fun onPasswordChange(newPassword: String) {
-        password = newPassword
-        errorMessage = null
+        _uiState.update { it.copy(password = newPassword, passwordError = null, generalError = null) }
     }
 
     fun onDisplayNameChange(newName: String) {
-        displayName = newName
-        errorMessage = null
+        _uiState.update { it.copy(displayName = newName, nameError = null, generalError = null) }
     }
 
-    fun togglePasswordVisibility() {
-        isPasswordVisible = !isPasswordVisible
+    fun onTogglePasswordVisibility() {
+        _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
     }
 
-    fun toggleAuthMode() {
-        isSignUpMode = !isSignUpMode
-        errorMessage = null
+    fun onToggleAuthMode() {
+        _uiState.update {
+            it.copy(
+                isSignUpMode = !it.isSignUpMode,
+                emailError = null,
+                passwordError = null,
+                nameError = null,
+                generalError = null
+            )
+        }
     }
 
-    fun clearError() {
-        errorMessage = null
-    }
+    fun onSubmit() {
+        val state = _uiState.value
+        if (state.isLoading) return
 
-    fun submit() {
-        if (!validateInputs()) return
-
-        isLoading = true
-        errorMessage = null
-        Log.d(TAG, "submit: starting auth mode=${if (isSignUpMode) "signUp" else "signIn"} for email=$email")
+        val validation = validateAuthInputUseCase(
+            email = state.email,
+            password = state.password,
+            displayName = state.displayName,
+            isSignUp = state.isSignUpMode
+        )
+        _uiState.update {
+            it.copy(
+                emailError = validation.emailError?.toUserMessage(),
+                passwordError = validation.passwordError?.toUserMessage(),
+                nameError = validation.nameError?.toUserMessage(),
+                generalError = null,
+                isLoading = validation.isValid
+            )
+        }
+        if (!validation.isValid) return
 
         viewModelScope.launch {
             try {
-                if (isSignUpMode) {
-                    signUpUseCase(email = email, password = password, displayName = displayName)
+                if (state.isSignUpMode) {
+                    signUpUseCase(email = state.email, password = state.password, displayName = state.displayName)
                 } else {
-                    signInUseCase(email = email, password = password)
+                    signInUseCase(email = state.email, password = state.password)
                 }
-                Log.d(TAG, "submit success: currentUserId=${authRepository.currentUserId}")
+                // This ViewModel outlives the login screen, so do not keep the credentials around.
+                _uiState.value = AuthUiState()
             } catch (e: CancellationException) {
-                Log.d(TAG, "submit cancelled")
                 throw e
-            } catch (e: Throwable) {
-                Log.e(TAG, "submit error: ${e.message}", e)
-                errorMessage = e.toUserMessage()
-            } finally {
-                isLoading = false
+            } catch (e: Exception) {
+                Log.e(TAG, "Authentication failed", e)
+                _uiState.update { it.copy(isLoading = false, generalError = e.toUserMessage()) }
             }
         }
     }
 
-    fun signOut() {
-        Log.d(TAG, "signOut: signing out user $currentUserId")
-        signOutUseCase()
-        email = ""
-        password = ""
-        displayName = ""
-        errorMessage = null
-    }
-
-    private fun validateInputs(): Boolean {
-        val trimmedEmail = email.trim()
-        if (trimmedEmail.isEmpty()) {
-            errorMessage = "Please enter an Email"
-            return false
-        }
-        if (!Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches()) {
-            errorMessage = "Please enter a valid Email address"
-            return false
-        }
-        if (password.length < 6) {
-            errorMessage = "Password must be at least 6 characters"
-            return false
-        }
-        if (isSignUpMode && displayName.trim().isEmpty()) {
-            errorMessage = "Please enter your name"
-            return false
-        }
-        return true
+    private companion object {
+        const val TAG = "UniTaskVM"
     }
 }

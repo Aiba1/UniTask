@@ -9,17 +9,25 @@ import com.example.unitask.domain.usecase.AddTaskUseCase
 import com.example.unitask.domain.usecase.DeleteClassUseCase
 import com.example.unitask.domain.usecase.DeleteTaskUseCase
 import com.example.unitask.domain.usecase.GetClassesUseCase
+import com.example.unitask.domain.usecase.GetCurrentUserUseCase
 import com.example.unitask.domain.usecase.GetNearbyLibrariesUseCase
 import com.example.unitask.domain.usecase.GetRecommendedBooksUseCase
 import com.example.unitask.domain.usecase.GetTaskByIdUseCase
 import com.example.unitask.domain.usecase.GetTasksUseCase
+import com.example.unitask.domain.usecase.ObserveCurrentUserUseCase
 import com.example.unitask.domain.usecase.SignInUseCase
 import com.example.unitask.domain.usecase.SignOutUseCase
 import com.example.unitask.domain.usecase.SignUpUseCase
 import com.example.unitask.domain.usecase.ToggleTaskUseCase
 import com.example.unitask.domain.usecase.UpdateTaskUseCase
+import com.example.unitask.domain.usecase.ValidateAuthInputUseCase
 import com.example.unitask.presentation.viewmodel.AuthViewModel
-import com.example.unitask.presentation.viewmodel.MainViewModel
+import com.example.unitask.presentation.viewmodel.ClassesViewModel
+import com.example.unitask.presentation.viewmodel.DashboardViewModel
+import com.example.unitask.presentation.viewmodel.ScheduleViewModel
+import com.example.unitask.presentation.viewmodel.SessionViewModel
+import com.example.unitask.presentation.viewmodel.TaskDetailViewModel
+import com.example.unitask.presentation.viewmodel.TasksViewModel
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -60,7 +68,15 @@ val appModule = module {
     factoryOf(::SignInUseCase)
     factoryOf(::SignUpUseCase)
     factoryOf(::SignOutUseCase)
+    factoryOf(::ObserveCurrentUserUseCase)
+    factoryOf(::GetCurrentUserUseCase)
+    factoryOf(::ValidateAuthInputUseCase)
 
+    viewModelOf(::SessionViewModel)
     viewModelOf(::AuthViewModel)
-    viewModelOf(::MainViewModel)
+    viewModelOf(::DashboardViewModel)
+    viewModelOf(::TasksViewModel)
+    viewModelOf(::ScheduleViewModel)
+    viewModelOf(::ClassesViewModel)
+    viewModelOf(::TaskDetailViewModel)
 }

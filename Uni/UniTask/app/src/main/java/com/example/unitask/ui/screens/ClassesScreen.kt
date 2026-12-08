@@ -21,27 +21,84 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unitask.domain.model.ClassItem
+import com.example.unitask.presentation.state.UiState
+import com.example.unitask.presentation.viewmodel.ClassesUiState
+import com.example.unitask.presentation.viewmodel.ClassesViewModel
+import com.example.unitask.ui.components.AddClassDialog
+import com.example.unitask.ui.components.AddFab
 import com.example.unitask.ui.theme.Spacing
 import com.example.unitask.ui.theme.UniTaskTheme
+import org.koin.androidx.compose.koinViewModel
+
+@Composable
+fun ClassesRoute(
+    viewModel: ClassesViewModel = koinViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    ClassesScreen(
+        uiState = uiState,
+        onClassDelete = viewModel::onClassDelete,
+        onAddClick = viewModel::onAddClick,
+        onDismissDialog = viewModel::onDismissDialog,
+        onClassAdd = viewModel::onClassAdd
+    )
+}
 
 @Composable
 fun ClassesScreen(
+    uiState: ClassesUiState,
+    onClassDelete: (String) -> Unit,
+    onAddClick: () -> Unit,
+    onDismissDialog: () -> Unit,
+    onClassAdd: (String, String, String, String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
+        floatingActionButton = {
+            AddFab(contentDescription = "Add class", onClick = onAddClick)
+        }
+    ) { innerPadding ->
+        ClassesContent(
+            classes = (uiState.classesState as? UiState.Success)?.data.orEmpty(),
+            onClassDelete = onClassDelete,
+            modifier = Modifier.padding(innerPadding)
+        )
+    }
+
+    if (uiState.showAddDialog) {
+        AddClassDialog(
+            onDismiss = onDismissDialog,
+            onClassAdd = onClassAdd
+        )
+    }
+}
+
+@Composable
+private fun ClassesContent(
     classes: List<ClassItem>,
-    onClassDelete: (String) -> Unit
+    onClassDelete: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .padding(horizontal = Spacing.large, vertical = Spacing.medium)
     ) {
@@ -137,10 +194,15 @@ fun ClassesScreenPreview() {
     UniTaskTheme {
         Surface {
             ClassesScreen(
-                classes = listOf(
-                    ClassItem("1", "Monday", "09:00 – 10:20", "Mobile Dev", "Room 305")
+                uiState = ClassesUiState(
+                    classesState = UiState.Success(
+                        listOf(ClassItem("1", "Monday", "09:00 – 10:20", "Mobile Dev", "Room 305"))
+                    )
                 ),
-                onClassDelete = {}
+                onClassDelete = {},
+                onAddClick = {},
+                onDismissDialog = {},
+                onClassAdd = { _, _, _, _ -> }
             )
         }
     }

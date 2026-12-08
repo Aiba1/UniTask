@@ -17,12 +17,13 @@ import com.google.firebase.analytics.logEvent
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import retrofit2.HttpException
-import java.io.IOException
 
 class TaskRepositoryImpl(
     private val firestore: FirebaseFirestore,
@@ -119,14 +120,9 @@ class TaskRepositoryImpl(
     override suspend fun getTaskById(taskId: String): TaskItem? {
         val uid = auth.currentUser?.uid ?: return null
         if (taskId.isBlank()) return null
-        return try {
-            val doc = firestore.collection("users").document(uid)
-                .collection("tasks").document(taskId).get().await()
-            doc.toObject(TaskDto::class.java)?.toDomain()
-        } catch (e: Exception) {
-            Log.e(TAG, "getTaskById error: ${e.message}", e)
-            null
-        }
+        val doc = firestore.collection("users").document(uid)
+            .collection("tasks").document(taskId).get().await()
+        return doc.toObject(TaskDto::class.java)?.toDomain()
     }
 
     override suspend fun addTask(title: String, time: String) {
@@ -211,6 +207,8 @@ class TaskRepositoryImpl(
             val response = openLibraryApi.searchBooks(query = query, limit = 8)
             val books = response.docs?.map { dto -> dto.toDomain() } ?: emptyList()
             NetworkResult.Success(books)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             NetworkResult.Error("No internet connection. Please check your network and try again.")
         } catch (e: HttpException) {
@@ -237,6 +235,8 @@ class TaskRepositoryImpl(
             } else {
                 NetworkResult.Success(items.sortedBy { it.distanceKm })
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             NetworkResult.Error("No internet connection. Turn off Airplane mode and tap Retry.")
         } catch (e: HttpException) {

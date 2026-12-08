@@ -10,8 +10,11 @@ import com.google.firebase.firestore.SetOptions
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.tasks.await
 
 class AuthRepositoryImpl(
@@ -25,7 +28,10 @@ class AuthRepositoryImpl(
         private const val FCM_TAG = "FCM"
     }
 
-    override val authState: Flow<String?> = callbackFlow {
+    // Firebase does not notify auth listeners about profile changes, so they are signalled here.
+    private val profileUpdates = MutableStateFlow(0)
+
+    private val authState: Flow<String?> = callbackFlow {
         val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
             val uid = firebaseAuth.currentUser?.uid
             Log.d(TAG, "authState changed: uid=$uid")
@@ -35,10 +41,10 @@ class AuthRepositoryImpl(
         awaitClose {
             auth.removeAuthStateListener(listener)
         }
-    }.distinctUntilChanged()
+    }
 
-    override val currentUserId: String?
-        get() = auth.currentUser?.uid
+    override val currentUser: Flow<AuthUser?> =
+        combine(authState, profileUpdates) { _, _ -> getCurrentUser() }.distinctUntilChanged()
 
     override fun getCurrentUser(): AuthUser? {
         val user = auth.currentUser ?: return null
@@ -63,10 +69,11 @@ class AuthRepositoryImpl(
         val result = auth.createUserWithEmailAndPassword(email, password).await()
         val user = result.user
         if (user != null && displayName.isNotBlank()) {
-            val profileUpdates = UserProfileChangeRequest.Builder()
+            val profileChange = UserProfileChangeRequest.Builder()
                 .setDisplayName(displayName)
                 .build()
-            user.updateProfile(profileUpdates).await()
+            user.updateProfile(profileChange).await()
+            profileUpdates.update { it + 1 }
         }
         Log.d(TAG, "signUp success for uid=${user?.uid}")
         saveFcmToken()

@@ -41,7 +41,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -54,47 +54,35 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.unitask.presentation.viewmodel.AuthUiState
 import com.example.unitask.presentation.viewmodel.AuthViewModel
 import com.example.unitask.ui.components.GridBackgroundLines
 import com.example.unitask.ui.theme.Spacing
 import com.example.unitask.ui.theme.UniTaskTheme
 
 @Composable
-fun LoginScreen(
+fun LoginRoute(
     viewModel: AuthViewModel,
     modifier: Modifier = Modifier
 ) {
-    LaunchedEffect(Unit) {
-        viewModel.logScreen("Login")
-    }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LoginContent(
-        email = viewModel.email,
-        password = viewModel.password,
-        displayName = viewModel.displayName,
-        isSignUpMode = viewModel.isSignUpMode,
-        isPasswordVisible = viewModel.isPasswordVisible,
-        isLoading = viewModel.isLoading,
-        errorMessage = viewModel.errorMessage,
+    LoginScreen(
+        uiState = uiState,
         onEmailChange = viewModel::onEmailChange,
         onPasswordChange = viewModel::onPasswordChange,
         onDisplayNameChange = viewModel::onDisplayNameChange,
-        onTogglePasswordVisibility = viewModel::togglePasswordVisibility,
-        onToggleAuthMode = viewModel::toggleAuthMode,
-        onSubmit = viewModel::submit,
+        onTogglePasswordVisibility = viewModel::onTogglePasswordVisibility,
+        onToggleAuthMode = viewModel::onToggleAuthMode,
+        onSubmit = viewModel::onSubmit,
         modifier = modifier
     )
 }
 
 @Composable
-fun LoginContent(
-    email: String,
-    password: String,
-    displayName: String,
-    isSignUpMode: Boolean,
-    isPasswordVisible: Boolean,
-    isLoading: Boolean,
-    errorMessage: String?,
+fun LoginScreen(
+    uiState: AuthUiState,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onDisplayNameChange: (String) -> Unit,
@@ -173,7 +161,7 @@ fun LoginContent(
                 ) {
                     // Auth Mode Selector Tabs
                     TabRow(
-                        selectedTabIndex = if (isSignUpMode) 1 else 0,
+                        selectedTabIndex = if (uiState.isSignUpMode) 1 else 0,
                         containerColor = MaterialTheme.colorScheme.surfaceVariant,
                         contentColor = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
@@ -182,32 +170,34 @@ fun LoginContent(
                         divider = {}
                     ) {
                         Tab(
-                            selected = !isSignUpMode,
-                            onClick = { if (isSignUpMode) onToggleAuthMode() },
+                            selected = !uiState.isSignUpMode,
+                            onClick = { if (uiState.isSignUpMode) onToggleAuthMode() },
                             text = {
                                 Text(
                                     text = "Sign In",
-                                    fontWeight = if (!isSignUpMode) FontWeight.Bold else FontWeight.Normal
+                                    fontWeight = if (!uiState.isSignUpMode) FontWeight.Bold else FontWeight.Normal
                                 )
                             }
                         )
                         Tab(
-                            selected = isSignUpMode,
-                            onClick = { if (!isSignUpMode) onToggleAuthMode() },
+                            selected = uiState.isSignUpMode,
+                            onClick = { if (!uiState.isSignUpMode) onToggleAuthMode() },
                             text = {
                                 Text(
                                     text = "Sign Up",
-                                    fontWeight = if (isSignUpMode) FontWeight.Bold else FontWeight.Normal
+                                    fontWeight = if (uiState.isSignUpMode) FontWeight.Bold else FontWeight.Normal
                                 )
                             }
                         )
                     }
 
                     // Display Name input (Registration only)
-                    if (isSignUpMode) {
+                    if (uiState.isSignUpMode) {
                         OutlinedTextField(
-                            value = displayName,
+                            value = uiState.displayName,
                             onValueChange = onDisplayNameChange,
+                            isError = uiState.nameError != null,
+                            supportingText = uiState.nameError?.let { message -> { Text(message) } },
                             label = { Text("Full Name") },
                             leadingIcon = {
                                 Icon(
@@ -231,8 +221,10 @@ fun LoginContent(
 
                     // Email input
                     OutlinedTextField(
-                        value = email,
+                        value = uiState.email,
                         onValueChange = onEmailChange,
+                        isError = uiState.emailError != null,
+                        supportingText = uiState.emailError?.let { message -> { Text(message) } },
                         label = { Text("Email Address") },
                         placeholder = { Text("student@university.edu") },
                         leadingIcon = {
@@ -259,8 +251,10 @@ fun LoginContent(
 
                     // Password input
                     OutlinedTextField(
-                        value = password,
+                        value = uiState.password,
                         onValueChange = onPasswordChange,
+                        isError = uiState.passwordError != null,
+                        supportingText = uiState.passwordError?.let { message -> { Text(message) } },
                         label = { Text("Password") },
                         leadingIcon = {
                             Icon(
@@ -272,14 +266,14 @@ fun LoginContent(
                         trailingIcon = {
                             IconButton(onClick = onTogglePasswordVisibility) {
                                 Icon(
-                                    imageVector = if (isPasswordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                                    contentDescription = if (isPasswordVisible) "Hide password" else "Show password",
+                                    imageVector = if (uiState.isPasswordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                    contentDescription = if (uiState.isPasswordVisible) "Hide password" else "Show password",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         },
                         singleLine = true,
-                        visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        visualTransformation = if (uiState.isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Password,
                             imeAction = ImeAction.Done
@@ -301,7 +295,7 @@ fun LoginContent(
                     )
 
                     // Error Banner
-                    if (errorMessage != null) {
+                    if (uiState.generalError != null) {
                         Surface(
                             color = MaterialTheme.colorScheme.errorContainer,
                             shape = RoundedCornerShape(12.dp),
@@ -321,7 +315,7 @@ fun LoginContent(
                                 )
                                 Spacer(modifier = Modifier.width(Spacing.small))
                                 Text(
-                                    text = errorMessage,
+                                    text = uiState.generalError,
                                     color = MaterialTheme.colorScheme.onErrorContainer,
                                     fontSize = 13.sp
                                 )
@@ -335,7 +329,7 @@ fun LoginContent(
                             focusManager.clearFocus()
                             onSubmit()
                         },
-                        enabled = !isLoading,
+                        enabled = !uiState.isLoading,
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
@@ -345,7 +339,7 @@ fun LoginContent(
                             .fillMaxWidth()
                             .height(52.dp)
                     ) {
-                        if (isLoading) {
+                        if (uiState.isLoading) {
                             CircularProgressIndicator(
                                 color = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(24.dp),
@@ -353,7 +347,7 @@ fun LoginContent(
                             )
                         } else {
                             Text(
-                                text = if (isSignUpMode) "Create Account" else "Sign In",
+                                text = if (uiState.isSignUpMode) "Create Account" else "Sign In",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -372,14 +366,12 @@ fun LoginContent(
 @Composable
 fun LoginScreenPreview() {
     UniTaskTheme {
-        LoginContent(
-            email = "student@university.edu",
-            password = "password123",
-            displayName = "Student",
-            isSignUpMode = false,
-            isPasswordVisible = false,
-            isLoading = false,
-            errorMessage = null,
+        LoginScreen(
+            uiState = AuthUiState(
+                email = "student@university.edu",
+                password = "password123",
+                emailError = "Please enter a valid email address"
+            ),
             onEmailChange = {},
             onPasswordChange = {},
             onDisplayNameChange = {},

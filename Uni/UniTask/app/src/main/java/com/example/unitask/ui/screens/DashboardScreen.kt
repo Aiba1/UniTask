@@ -11,13 +11,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unitask.domain.model.ClassItem
-import com.example.unitask.domain.model.LibraryItem
 import com.example.unitask.domain.model.TaskItem
 import com.example.unitask.presentation.state.UiState
-import com.example.unitask.presentation.viewmodel.BooksUiState
+import com.example.unitask.presentation.viewmodel.DashboardUiState
+import com.example.unitask.presentation.viewmodel.DashboardViewModel
 import com.example.unitask.ui.components.HeroSection
 import com.example.unitask.ui.components.NearbyLibrariesSection
 import com.example.unitask.ui.components.RecommendedBooksSection
@@ -26,25 +29,39 @@ import com.example.unitask.ui.components.TodayProgressCard
 import com.example.unitask.ui.components.TodayTasksSection
 import com.example.unitask.ui.theme.Spacing
 import com.example.unitask.ui.theme.UniTaskTheme
+import org.koin.androidx.compose.koinViewModel
+
+@Composable
+fun DashboardRoute(
+    onNavigateToTasks: () -> Unit,
+    onNavigateToSchedule: () -> Unit,
+    viewModel: DashboardViewModel = koinViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    DashboardScreen(
+        uiState = uiState,
+        onTaskToggle = viewModel::onTaskToggle,
+        onNavigateToTasks = onNavigateToTasks,
+        onNavigateToSchedule = onNavigateToSchedule,
+        onBookTopicSelected = viewModel::onBookTopicSelected,
+        onRetryFetchBooks = viewModel::onRetryBooks,
+        onFetchLibraries = { viewModel.onFetchLibraries(context.applicationContext) },
+        onPermissionDenied = viewModel::onLocationPermissionDenied
+    )
+}
 
 @Composable
 fun DashboardScreen(
-    studentName: String,
-    completedCount: Int,
-    totalCount: Int,
-    progressFraction: Float,
-    tasks: List<TaskItem>,
-    classes: List<ClassItem>,
-    booksState: BooksUiState,
-    selectedBookTopic: String,
-    librariesState: UiState<List<LibraryItem>>,
+    uiState: DashboardUiState,
     onTaskToggle: (String, Boolean) -> Unit,
     onNavigateToTasks: () -> Unit,
-    onNavigateToClasses: () -> Unit,
+    onNavigateToSchedule: () -> Unit,
     onBookTopicSelected: (String) -> Unit,
     onRetryFetchBooks: () -> Unit,
     onFetchLibraries: () -> Unit,
-    onPermissionDenied: () -> Unit = {}
+    onPermissionDenied: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -53,34 +70,34 @@ fun DashboardScreen(
             .padding(horizontal = Spacing.large, vertical = Spacing.medium),
         verticalArrangement = Arrangement.spacedBy(Spacing.large)
     ) {
-        HeroSection(studentName = studentName)
+        HeroSection(studentName = uiState.studentName)
 
         TodayProgressCard(
-            completedCount = completedCount,
-            totalCount = totalCount,
-            progress = progressFraction
+            completedCount = uiState.completedCount,
+            totalCount = uiState.totalCount,
+            progress = uiState.progressFraction
         )
 
         TodayTasksSection(
-            tasks = tasks.take(5),
+            tasks = uiState.tasks.take(5),
             onTaskToggle = onTaskToggle,
             onViewAllClick = onNavigateToTasks
         )
 
         TodayClassesSection(
-            classes = classes,
-            onViewAllClick = onNavigateToClasses
+            classes = uiState.classes,
+            onViewAllClick = onNavigateToSchedule
         )
 
         NearbyLibrariesSection(
-            librariesState = librariesState,
+            librariesState = uiState.librariesState,
             onFetchLibraries = onFetchLibraries,
             onPermissionDenied = onPermissionDenied
         )
 
         RecommendedBooksSection(
-            booksState = booksState,
-            selectedTopic = selectedBookTopic,
+            booksState = uiState.booksState,
+            selectedTopic = uiState.selectedBookTopic,
             onTopicSelected = onBookTopicSelected,
             onRetry = onRetryFetchBooks
         )
@@ -96,23 +113,23 @@ fun DashboardScreenPreview() {
     UniTaskTheme {
         Surface {
             DashboardScreen(
-                studentName = "User",
-                completedCount = 3,
-                totalCount = 5,
-                progressFraction = 0.6f,
-                tasks = listOf(
-                    TaskItem("1", "Practice coding for 30 min", "23:30", true),
-                    TaskItem("2", "Practice database", "12:00", true)
+                uiState = DashboardUiState(
+                    studentName = "User",
+                    tasksState = UiState.Success(
+                        listOf(
+                            TaskItem("1", "Practice coding for 30 min", "23:30", true),
+                            TaskItem("2", "Practice database", "12:00", false)
+                        )
+                    ),
+                    classesState = UiState.Success(
+                        listOf(ClassItem("1", "Monday", "09:00 – 10:20", "Mobile Dev", "Room 305"))
+                    ),
+                    booksState = UiState.Success(emptyList()),
+                    librariesState = UiState.Success(emptyList())
                 ),
-                classes = listOf(
-                    ClassItem("1", "Monday", "09:00 – 10:20", "Mobile Dev", "Room 305")
-                ),
-                booksState = BooksUiState.Success(emptyList()),
-                selectedBookTopic = "Computer Science",
-                librariesState = UiState.Success(emptyList()),
                 onTaskToggle = { _, _ -> },
                 onNavigateToTasks = {},
-                onNavigateToClasses = {},
+                onNavigateToSchedule = {},
                 onBookTopicSelected = {},
                 onRetryFetchBooks = {},
                 onFetchLibraries = {},

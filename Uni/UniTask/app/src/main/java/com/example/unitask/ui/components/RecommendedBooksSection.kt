@@ -36,14 +36,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unitask.domain.model.BookDoc
+import com.example.unitask.presentation.state.UiState
 import com.example.unitask.ui.theme.Spacing
-import com.example.unitask.presentation.viewmodel.BooksUiState
 
 val BOOK_TOPICS = listOf("Computer Science", "Mathematics", "Programming", "History")
 
 @Composable
 fun RecommendedBooksSection(
-    booksState: BooksUiState,
+    booksState: UiState<List<BookDoc>>,
     selectedTopic: String,
     onTopicSelected: (String) -> Unit,
     onRetry: () -> Unit
@@ -116,7 +116,7 @@ fun RecommendedBooksSection(
 
         // State Renderer
         when (booksState) {
-            is BooksUiState.Loading -> {
+            is UiState.Loading -> {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
@@ -147,7 +147,7 @@ fun RecommendedBooksSection(
                 }
             }
 
-            is BooksUiState.Error -> {
+            is UiState.Error -> {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
@@ -187,8 +187,8 @@ fun RecommendedBooksSection(
                 }
             }
 
-            is BooksUiState.Success -> {
-                if (booksState.books.isEmpty()) {
+            is UiState.Success -> {
+                if (booksState.data.isEmpty()) {
                     Text(
                         text = "No books found for $selectedTopic.",
                         fontSize = 13.sp,
@@ -200,7 +200,7 @@ fun RecommendedBooksSection(
                         horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        items(booksState.books, key = { it.key ?: it.title.hashCode().toString() }) { book ->
+                        items(booksState.data, key = { it.key ?: it.title.hashCode().toString() }) { book ->
                             BookCardItem(book = book)
                         }
                     }

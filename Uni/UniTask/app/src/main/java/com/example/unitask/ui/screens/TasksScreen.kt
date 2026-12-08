@@ -29,6 +29,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,32 +43,80 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unitask.domain.model.TaskItem
 import com.example.unitask.presentation.state.UiState
+import com.example.unitask.presentation.viewmodel.TasksUiState
+import com.example.unitask.presentation.viewmodel.TasksViewModel
+import com.example.unitask.ui.components.AddFab
+import com.example.unitask.ui.components.AddTaskDialog
 import com.example.unitask.ui.theme.Spacing
 import com.example.unitask.ui.theme.UniTaskTheme
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun TasksScreen(
-    tasks: List<TaskItem>,
-    onTaskToggle: (String, Boolean) -> Unit,
-    onTaskDelete: (String) -> Unit
+fun TasksRoute(
+    onTaskClick: (String) -> Unit,
+    viewModel: TasksViewModel = koinViewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
     TasksScreen(
-        uiState = UiState.Success(tasks),
-        onTaskToggle = onTaskToggle,
-        onTaskDelete = onTaskDelete
+        uiState = uiState,
+        onTaskClick = onTaskClick,
+        onTaskToggle = viewModel::onTaskToggle,
+        onTaskDelete = viewModel::onTaskDelete,
+        onAddClick = viewModel::onAddClick,
+        onDismissDialog = viewModel::onDismissDialog,
+        onTaskAdd = viewModel::onTaskAdd
     )
 }
 
 @Composable
 fun TasksScreen(
-    uiState: UiState<List<TaskItem>>,
+    uiState: TasksUiState,
+    onTaskClick: (String) -> Unit,
     onTaskToggle: (String, Boolean) -> Unit,
-    onTaskDelete: (String) -> Unit
+    onTaskDelete: (String) -> Unit,
+    onAddClick: () -> Unit,
+    onDismissDialog: () -> Unit,
+    onTaskAdd: (String, String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
+        floatingActionButton = {
+            AddFab(contentDescription = "Add task", onClick = onAddClick)
+        }
+    ) { innerPadding ->
+        TasksContent(
+            tasksState = uiState.tasksState,
+            onTaskClick = onTaskClick,
+            onTaskToggle = onTaskToggle,
+            onTaskDelete = onTaskDelete,
+            modifier = Modifier.padding(innerPadding)
+        )
+    }
+
+    if (uiState.showAddDialog) {
+        AddTaskDialog(
+            onDismiss = onDismissDialog,
+            onTaskAdd = onTaskAdd
+        )
+    }
+}
+
+@Composable
+private fun TasksContent(
+    tasksState: UiState<List<TaskItem>>,
+    onTaskClick: (String) -> Unit,
+    onTaskToggle: (String, Boolean) -> Unit,
+    onTaskDelete: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .padding(horizontal = Spacing.large, vertical = Spacing.medium)
     ) {
@@ -79,7 +128,7 @@ fun TasksScreen(
             modifier = Modifier.padding(bottom = Spacing.medium)
         )
 
-        when (uiState) {
+        when (tasksState) {
             is UiState.Loading -> {
                 Box(
                     modifier = Modifier
@@ -94,7 +143,7 @@ fun TasksScreen(
             }
 
             is UiState.Success -> {
-                val tasks = uiState.data
+                val tasks = tasksState.data
                 if (tasks.isEmpty()) {
                     Box(
                         modifier = Modifier
@@ -115,6 +164,7 @@ fun TasksScreen(
                     ) {
                         items(tasks, key = { it.id }) { task ->
                             Card(
+                                onClick = { onTaskClick(task.id) },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -210,7 +260,7 @@ fun TasksScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = uiState.message,
+                        text = tasksState.message,
                         color = MaterialTheme.colorScheme.error,
                         fontSize = 15.sp
                     )
@@ -227,11 +277,15 @@ fun TasksScreenPreview() {
     UniTaskTheme {
         Surface {
             TasksScreen(
-                tasks = listOf(
-                    TaskItem("1", "Practice coding for 30 min", "23:30", true)
+                uiState = TasksUiState(
+                    tasksState = UiState.Success(listOf(TaskItem("1", "Practice coding for 30 min", "23:30", true)))
                 ),
+                onTaskClick = {},
                 onTaskToggle = { _, _ -> },
-                onTaskDelete = {}
+                onTaskDelete = {},
+                onAddClick = {},
+                onDismissDialog = {},
+                onTaskAdd = { _, _ -> }
             )
         }
     }

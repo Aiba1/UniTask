@@ -9,11 +9,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,8 +25,9 @@ import com.example.unitask.ui.theme.Spacing
 
 @Composable
 fun BottomNavigationBar(
-    selectedTab: String,
-    onTabSelected: (String) -> Unit
+    items: List<NavItem>,
+    currentRoute: String?,
+    onItemClick: (NavItem) -> Unit
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
@@ -47,15 +43,8 @@ fun BottomNavigationBar(
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val navItems = listOf(
-                NavItem("Home", Icons.Outlined.Home),
-                NavItem("Schedule", Icons.Outlined.CalendarToday),
-                NavItem("Tasks", Icons.Outlined.TaskAlt),
-                NavItem("Classes", Icons.AutoMirrored.Outlined.MenuBook)
-            )
-
-            navItems.forEach { item ->
-                val isSelected = selectedTab == item.label
+            items.forEach { item ->
+                val isSelected = currentRoute == item.screen.route
                 val activeBgColor = if (isSelected) MaterialTheme.colorScheme.tertiary else Color.Transparent
                 val activeContentColor = if (isSelected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -64,7 +53,7 @@ fun BottomNavigationBar(
                     color = activeBgColor,
                     modifier = Modifier
                         .defaultMinSize(minWidth = Spacing.minTouchTarget, minHeight = Spacing.minTouchTarget)
-                        .clickable { onTabSelected(item.label) }
+                        .clickable { onItemClick(item) }
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small),
