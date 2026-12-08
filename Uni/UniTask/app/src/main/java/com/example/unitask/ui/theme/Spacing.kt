@@ -12,6 +12,12 @@ object Spacing {
     val large: Dp = 20.dp
     val extraLarge: Dp = 24.dp
 
+    // Icon of a full-size Empty or Error state
+    val stateIcon: Dp = 40.dp
+
+    // Space below a list so that the floating button does not cover the last item
+    val fabClearance: Dp = 88.dp
+
     // Minimum accessibility touch target
     val minTouchTarget: Dp = 48.dp
 }

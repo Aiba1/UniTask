@@ -1,3 +1,133 @@
 <resources>
     <string name="app_name">UniTask</string>
+
+    <string name="action_add">Add</string>
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
+    <string name="action_open_settings">Open settings</string>
+    <string name="action_view_all">View all</string>
+    <string name="action_retry">Retry</string>
+
+    <string name="task_detail_title">Task details</string>
+    <string name="task_detail_delete">Delete task</string>
+    <string name="task_detail_name_label">Task title</string>
+    <string name="task_detail_time_label">Time / deadline</string>
+    <string name="task_detail_select_time">Select time</string>
+    <string name="task_detail_save">Save changes</string>
+
+    <string name="books_offline_data">Showing offline data. Connect to the internet and refresh.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">Same as system</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_save_failed">Could not save the setting. Please try again.</string>
+
+    <string name="error_no_network">No internet connection. Check your network and try again.</string>
+    <string name="error_timeout">The server took too long to respond. Please try again.</string>
+    <string name="error_server">The server is not available right now. Please try again later.</string>
+    <string name="error_not_signed_in">You are signed out. Please sign in again.</string>
+    <string name="error_permission_denied">You do not have access to this data.</string>
+    <string name="error_not_found">This item no longer exists.</string>
+    <string name="error_location_unavailable">Could not determine your location. Make sure location is turned on and try again.</string>
+    <string name="error_unknown">Something went wrong. Please try again.</string>
+    <string name="error_empty_title">Title cannot be empty</string>
+    <string name="error_invalid_credentials">Incorrect email or password.</string>
+    <string name="error_email_in_use">An account with this email already exists.</string>
+    <string name="error_too_many_requests">Too many attempts. Please wait a little and try again.</string>
+    <string name="error_email_empty">Please enter an email</string>
+    <string name="error_email_invalid">Please enter a valid email address</string>
+    <string name="error_password_short">Password must be at least 6 characters</string>
+    <string name="error_name_empty">Please enter your name</string>
+
+    <string name="message_task_added">Task added</string>
+    <string name="message_task_updated">Task updated</string>
+    <string name="message_task_deleted">Task deleted</string>
+    <string name="message_class_added">Class added</string>
+    <string name="message_class_deleted">Class deleted</string>
+
+    <string name="tasks_empty">Nothing here yet. Add your first task.</string>
+    <string name="task_not_found">This task no longer exists.</string>
+    <string name="classes_empty">No classes added yet.</string>
+    <string name="schedule_empty_for_day">No classes on %1$s.</string>
+    <string name="books_empty">No books found for %1$s.</string>
+    <string name="libraries_empty">No libraries found within 5 km.</string>
+    <string name="libraries_prompt">Find places to study near you.</string>
+    <string name="libraries_find">Find nearby libraries</string>
+    <string name="libraries_permission_denied">UniTask uses your approximate location only to find libraries within 5 km. Allow access to continue.</string>
+    <string name="libraries_permission_blocked">Location access is blocked for UniTask. To find libraries near you, open the app settings and allow Location under Permissions.</string>
+    <string name="libraries_allow_location">Allow location</string>
+
+    <string name="profile_menu">Profile</string>
+    <string name="profile_student">Student: %1$s</string>
+    <string name="profile_sign_out">Sign out</string>
+
+    <string name="tasks_title">Tasks</string>
+    <string name="task_mark_completed">Mark as completed</string>
+    <string name="add_task_title">Add task</string>
+
+    <string name="schedule_title">Schedule</string>
+    <string name="classes_title">Classes</string>
+    <string name="add_class_title">Add class</string>
+    <string name="class_name_label">Subject</string>
+    <string name="class_start_label">Start</string>
+    <string name="class_end_label">End</string>
+    <string name="class_room_label">Room</string>
+    <string name="class_select_start">Select start time</string>
+    <string name="class_select_end">Select end time</string>
+    <string name="class_select_day">Day</string>
+    <string name="class_day_and_time">%1$s • %2$s</string>
+    <string name="class_delete">Delete class</string>
+
+    <string name="notification_channel_name">General notifications</string>
+    <string name="profile_default_name">Student</string>
+
+    <string name="login_tagline">Your personal study organizer</string>
+    <string name="login_sign_in">Sign In</string>
+    <string name="login_sign_up">Sign Up</string>
+    <string name="login_create_account">Create Account</string>
+    <string name="login_name_label">Full name</string>
+    <string name="login_email_label">Email address</string>
+    <string name="login_email_placeholder">student@university.edu</string>
+    <string name="login_password_label">Password</string>
+    <string name="login_show_password">Show password</string>
+    <string name="login_hide_password">Hide password</string>
+
+    <string name="home_title">Home</string>
+    <string name="home_tagline">Stay organized. Study smarter.</string>
+    <string name="home_greeting">Hello, %1$s!</string>
+    <string name="home_progress">Today’s progress</string>
+    <string name="home_progress_percent">%1$d%%</string>
+    <plurals name="home_tasks_completed">
+        <item quantity="one">%1$d of %2$d task completed</item>
+        <item quantity="other">%1$d of %2$d tasks completed</item>
+    </plurals>
+    <string name="home_encouragement">Keep going! You’re making great progress</string>
+    <string name="home_tasks">Today’s tasks</string>
+    <string name="home_classes">Today’s classes</string>
+
+    <string name="books_title">Recommended Study Books</string>
+    <string name="books_refresh">Refresh books</string>
+    <string name="books_untitled">Untitled</string>
+    <string name="books_unknown_author">Unknown author</string>
+    <string name="books_first_published">First published: %1$d</string>
+    <string name="topic_computer_science">Computer Science</string>
+    <string name="topic_mathematics">Mathematics</string>
+    <string name="topic_programming">Programming</string>
+    <string name="topic_history">History</string>
+
+    <string name="libraries_title">Nearby Study Libraries</string>
+    <string name="libraries_distance">%1$.1f km away</string>
+    <string name="libraries_unnamed">Library</string>
+    <string name="libraries_no_address">Address not specified</string>
+
+    <string name="day_monday">Monday</string>
+    <string name="day_tuesday">Tuesday</string>
+    <string name="day_wednesday">Wednesday</string>
+    <string name="day_thursday">Thursday</string>
+    <string name="day_friday">Friday</string>
+    <string name="day_saturday">Saturday</string>
+    <string name="day_sunday">Sunday</string>
 </resources>

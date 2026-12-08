@@ -9,58 +9,141 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.unitask.data.model.ClassItem
-import com.example.unitask.data.model.TaskItem
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.unitask.R
+import com.example.unitask.domain.model.ClassItem
+import com.example.unitask.domain.model.TaskItem
+import com.example.unitask.presentation.state.UiState
+import com.example.unitask.presentation.viewmodel.DashboardUiState
+import com.example.unitask.presentation.viewmodel.DashboardViewModel
+import com.example.unitask.ui.components.AppSnackbar
 import com.example.unitask.ui.components.HeroSection
+import com.example.unitask.ui.components.NearbyLibrariesSection
+import com.example.unitask.ui.components.RecommendedBooksSection
 import com.example.unitask.ui.components.TodayClassesSection
 import com.example.unitask.ui.components.TodayProgressCard
 import com.example.unitask.ui.components.TodayTasksSection
+import com.example.unitask.ui.components.TopHeaderBar
+import com.example.unitask.ui.components.UiEventEffect
 import com.example.unitask.ui.theme.Spacing
 import com.example.unitask.ui.theme.UniTaskTheme
+import org.koin.androidx.compose.koinViewModel
+
+@Composable
+fun DashboardRoute(
+    onNavigateToTasks: () -> Unit,
+    onNavigateToSchedule: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onSignOutClick: () -> Unit,
+    snackbar: AppSnackbar,
+    viewModel: DashboardViewModel = koinViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    UiEventEffect(viewModel.events, snackbar)
+
+    DashboardScreen(
+        uiState = uiState,
+        snackbarHost = snackbar::Host,
+        onTaskToggle = viewModel::onTaskToggle,
+        onRetryTasks = viewModel::onRetryTasks,
+        onRetryClasses = viewModel::onRetryClasses,
+        onNavigateToTasks = onNavigateToTasks,
+        onNavigateToSchedule = onNavigateToSchedule,
+        onSettingsClick = onSettingsClick,
+        onSignOutClick = onSignOutClick,
+        onBookTopicSelected = viewModel::onBookTopicSelected,
+        onRetryFetchBooks = viewModel::onRetryBooks,
+        onFetchLibraries = viewModel::onFetchLibraries,
+        onPermissionDenied = viewModel::onLocationPermissionDenied
+    )
+}
 
 @Composable
 fun DashboardScreen(
-    studentName: String,
-    completedCount: Int,
-    totalCount: Int,
-    progressFraction: Float,
-    tasks: List<TaskItem>,
-    classes: List<ClassItem>,
-    onTaskToggle: (Int) -> Unit,
+    uiState: DashboardUiState,
+    onTaskToggle: (String, Boolean) -> Unit,
+    onRetryTasks: () -> Unit,
+    onRetryClasses: () -> Unit,
     onNavigateToTasks: () -> Unit,
-    onNavigateToClasses: () -> Unit
+    onNavigateToSchedule: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onSignOutClick: () -> Unit,
+    onBookTopicSelected: (String) -> Unit,
+    onRetryFetchBooks: () -> Unit,
+    onFetchLibraries: () -> Unit,
+    onPermissionDenied: (canAskAgain: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    snackbarHost: @Composable () -> Unit = {}
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.large, vertical = Spacing.medium),
-        verticalArrangement = Arrangement.spacedBy(Spacing.large)
-    ) {
-        HeroSection(studentName = studentName)
+    val studentName = uiState.studentName ?: stringResource(R.string.profile_default_name)
 
-        TodayProgressCard(
-            completedCount = completedCount,
-            totalCount = totalCount,
-            progress = progressFraction
-        )
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
+        topBar = {
+            TopHeaderBar(
+                studentName = studentName,
+                onSettingsClick = onSettingsClick,
+                onSignOutClick = onSignOutClick
+            )
+        },
+        snackbarHost = snackbarHost
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.large, vertical = Spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(Spacing.large)
+        ) {
+            HeroSection(studentName = studentName)
 
-        TodayTasksSection(
-            tasks = tasks.take(5),
-            onTaskToggle = onTaskToggle,
-            onViewAllClick = onNavigateToTasks
-        )
+            TodayProgressCard(
+                completedCount = uiState.completedCount,
+                totalCount = uiState.totalCount,
+                progress = uiState.progressFraction
+            )
 
-        TodayClassesSection(
-            classes = classes,
-            onViewAllClick = onNavigateToClasses
-        )
+            TodayTasksSection(
+                tasksState = uiState.tasksState,
+                onRetry = onRetryTasks,
+                onTaskToggle = onTaskToggle,
+                onViewAllClick = onNavigateToTasks
+            )
 
-        Spacer(modifier = Modifier.height(Spacing.default))
+            TodayClassesSection(
+                classesState = uiState.classesState,
+                onRetry = onRetryClasses,
+                onViewAllClick = onNavigateToSchedule
+            )
+
+            NearbyLibrariesSection(
+                librariesState = uiState.librariesState,
+                locationDenial = uiState.locationDenial,
+                onFetchLibraries = onFetchLibraries,
+                onPermissionDenied = onPermissionDenied
+            )
+
+            RecommendedBooksSection(
+                booksState = uiState.booksState,
+                isShowingOfflineData = uiState.isShowingOfflineBooks,
+                selectedTopic = uiState.selectedBookTopic,
+                onTopicSelected = onBookTopicSelected,
+                onRetry = onRetryFetchBooks
+            )
+
+            Spacer(modifier = Modifier.height(Spacing.default))
+        }
     }
 }
 
@@ -71,20 +154,31 @@ fun DashboardScreenPreview() {
     UniTaskTheme {
         Surface {
             DashboardScreen(
-                studentName = "User",
-                completedCount = 3,
-                totalCount = 5,
-                progressFraction = 0.6f,
-                tasks = listOf(
-                    TaskItem(1, "Practice coding for 30 min", "23:30", true),
-                    TaskItem(2, "Practice database", "12:00", true)
+                uiState = DashboardUiState(
+                    studentName = "User",
+                    tasksState = UiState.Success(
+                        listOf(
+                            TaskItem("1", "Practice coding for 30 min", "23:30", true),
+                            TaskItem("2", "Practice database", "12:00", false)
+                        )
+                    ),
+                    classesState = UiState.Success(
+                        listOf(ClassItem("1", "Monday", "09:00 – 10:20", "Mobile Dev", "Room 305"))
+                    ),
+                    booksState = UiState.Success(emptyList()),
+                    librariesState = UiState.Success(emptyList())
                 ),
-                classes = listOf(
-                    ClassItem(1, "Monday", "09:00 – 10:20", "Mobile Dev", "Room 305")
-                ),
-                onTaskToggle = {},
+                onTaskToggle = { _, _ -> },
+                onRetryTasks = {},
+                onRetryClasses = {},
                 onNavigateToTasks = {},
-                onNavigateToClasses = {}
+                onNavigateToSchedule = {},
+                onSettingsClick = {},
+                onSignOutClick = {},
+                onBookTopicSelected = {},
+                onRetryFetchBooks = {},
+                onFetchLibraries = {},
+                onPermissionDenied = {}
             )
         }
     }

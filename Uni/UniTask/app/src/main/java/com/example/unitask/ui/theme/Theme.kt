@@ -23,6 +23,10 @@ private val LightColorScheme = lightColorScheme(
     onSurface = OnAppSurfaceLight,
     surfaceVariant = AppSurfaceVariantLight,
     onSurfaceVariant = OnAppSurfaceVariantLight,
+    surfaceContainerLow = AppSurfaceLight,
+    surfaceContainer = AppSurfaceLight,
+    surfaceContainerHigh = AppSurfaceLight,
+    surfaceContainerHighest = AppSurfaceVariantLight,
     outline = AppOutlineLight
 )
 
@@ -43,6 +47,10 @@ private val DarkColorScheme = darkColorScheme(
     onSurface = OnAppSurfaceDark,
     surfaceVariant = AppSurfaceVariantDark,
     onSurfaceVariant = OnAppSurfaceVariantDark,
+    surfaceContainerLow = AppSurfaceDark,
+    surfaceContainer = AppSurfaceDark,
+    surfaceContainerHigh = AppSurfaceDark,
+    surfaceContainerHighest = AppSurfaceVariantDark,
     outline = AppOutlineDark
 )
 
