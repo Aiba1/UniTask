@@ -1,8 +1,11 @@
 package com.example.unitask.data.repository
 
 import android.util.Log
+import com.example.unitask.data.mapper.toDomain
 import com.example.unitask.data.remote.api.LibraryApi
 import com.example.unitask.data.remote.api.OpenLibraryApi
+import com.example.unitask.data.remote.dto.ClassDto
+import com.example.unitask.data.remote.dto.TaskDto
 import com.example.unitask.domain.model.BookDoc
 import com.example.unitask.domain.model.ClassItem
 import com.example.unitask.domain.model.LibraryItem
@@ -20,10 +23,6 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import retrofit2.HttpException
 import java.io.IOException
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 class TaskRepositoryImpl(
     private val firestore: FirebaseFirestore,
@@ -59,7 +58,7 @@ class TaskRepositoryImpl(
                         }
                         if (snapshot != null) {
                             val items = snapshot.documents.mapNotNull { doc ->
-                                doc.toObject(TaskItem::class.java)
+                                doc.toObject(TaskDto::class.java)?.toDomain()
                             }
                             Log.d(TAG, "getTasksFlow: received ${items.size} tasks for uid=$uid")
                             trySend(items)
@@ -99,7 +98,7 @@ class TaskRepositoryImpl(
                         }
                         if (snapshot != null) {
                             val items = snapshot.documents.mapNotNull { doc ->
-                                doc.toObject(ClassItem::class.java)
+                                doc.toObject(ClassDto::class.java)?.toDomain()
                             }
                             Log.d(TAG, "getClassesFlow: received ${items.size} classes for uid=$uid")
                             trySend(items)
@@ -189,14 +188,7 @@ class TaskRepositoryImpl(
     override suspend fun fetchRecommendedBooks(query: String): NetworkResult<List<BookDoc>> {
         return try {
             val response = openLibraryApi.searchBooks(query = query, limit = 8)
-            val books = response.docs?.map { dto ->
-                BookDoc(
-                    key = dto.key,
-                    title = dto.title,
-                    authorNames = dto.authorNames,
-                    firstPublishYear = dto.firstPublishYear
-                )
-            } ?: emptyList()
+            val books = response.docs?.map { dto -> dto.toDomain() } ?: emptyList()
             NetworkResult.Success(books)
         } catch (e: IOException) {
             NetworkResult.Error("No internet connection. Please check your network and try again.")
@@ -216,15 +208,7 @@ class TaskRepositoryImpl(
             """.trimIndent()
             val response = libraryApi.getNearbyLibraries(overpassQuery)
             val items = response.elements?.mapNotNull { element ->
-                val id = element.id?.toString() ?: return@mapNotNull null
-                val lat = element.lat ?: return@mapNotNull null
-                val lon = element.lon ?: return@mapNotNull null
-                val name = element.tags?.name ?: "Public Library"
-                val street = element.tags?.street
-                val city = element.tags?.city
-                val address = listOfNotNull(street, city).joinToString(", ").ifBlank { "Nearby Campus Area" }
-                val distance = calculateDistanceKm(latitude, longitude, lat, lon)
-                LibraryItem(id, name, address, distance, lat, lon)
+                element.toDomain(latitude, longitude)
             } ?: emptyList()
 
             if (items.isEmpty()) {
@@ -239,16 +223,5 @@ class TaskRepositoryImpl(
         } catch (e: Exception) {
             NetworkResult.Error("Could not load libraries: ${e.localizedMessage}")
         }
-    }
-
-    private fun calculateDistanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-        val r = 6371.0
-        val dLat = Math.toRadians(lat2 - lat1)
-        val dLon = Math.toRadians(lon2 - lon1)
-        val a = sin(dLat / 2) * sin(dLat / 2) +
-                cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) *
-                sin(dLon / 2) * sin(dLon / 2)
-        val c = 2 * atan2(sqrt(a), sqrt(1 - a))
-        return Math.round(r * c * 10.0) / 10.0
     }
 }

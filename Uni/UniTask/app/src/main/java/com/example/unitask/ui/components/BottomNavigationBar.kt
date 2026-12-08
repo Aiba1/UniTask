@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.unitask.domain.model.NavItem
+import com.example.unitask.ui.navigation.NavItem
 import com.example.unitask.ui.theme.Spacing
 
 @Composable
