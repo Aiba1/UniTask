@@ -1,6 +1,7 @@
 package com.example.unitask
 
 import androidx.lifecycle.SavedStateHandle
+import com.example.unitask.data.local.BookDao
 import com.example.unitask.data.remote.api.LibraryApi
 import com.example.unitask.data.remote.api.OpenLibraryApi
 import com.example.unitask.di.appModule
@@ -17,13 +18,14 @@ class AppModuleTest {
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun checkKoinModules() {
-        // Types provided by firebaseModule, networkModule and the navigation back stack entry.
+        // Types provided by firebaseModule, networkModule, databaseModule and the navigation back stack entry.
         appModule.verify(
             extraTypes = listOf(
                 FirebaseAuth::class,
                 FirebaseFirestore::class,
                 FirebaseAnalytics::class,
                 FirebaseMessaging::class,
+                BookDao::class,
                 OpenLibraryApi::class,
                 LibraryApi::class,
                 SavedStateHandle::class

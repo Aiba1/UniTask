@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,6 +24,7 @@ import com.example.unitask.domain.model.ClassItem
 import com.example.unitask.domain.model.LibraryItem
 import com.example.unitask.domain.model.TaskItem
 import com.example.unitask.domain.repository.AuthRepository
+import com.example.unitask.domain.repository.BookRepository
 import com.example.unitask.domain.repository.NetworkResult
 import com.example.unitask.domain.repository.TaskRepository
 import kotlinx.coroutines.flow.Flow
@@ -43,6 +45,7 @@ class AppNavigationTest {
 
     private val authRepository = FakeAuthRepository()
     private val taskRepository = FakeTaskRepository()
+    private val bookRepository = OfflineBookRepository()
 
     init {
         // Runs before the rule launches MainActivity.
@@ -50,6 +53,7 @@ class AppNavigationTest {
             module {
                 single<AuthRepository> { authRepository }
                 single<TaskRepository> { taskRepository }
+                single<BookRepository> { bookRepository }
             }
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -143,6 +147,19 @@ class AppNavigationTest {
         assertOnTasks()
     }
 
+    @Test
+    fun failedRefreshKeepsCachedBooksVisible() {
+        signIn()
+
+        rule.onNodeWithText("Showing offline data", substring = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Cached book").assertExists()
+
+        // Nothing is cached for this topic, so the blocking error is shown instead.
+        rule.onNodeWithText("Mathematics").performClick()
+        rule.onNodeWithText("No network").assertExists()
+        rule.onNodeWithText("Showing offline data", substring = true).assertDoesNotExist()
+    }
+
     private fun isButton() = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
 
     private fun signIn() {
@@ -180,6 +197,13 @@ class AppNavigationTest {
         }
     }
 
+    private class OfflineBookRepository : BookRepository {
+        override fun observeBooks(topic: String): Flow<List<BookDoc>> = flowOf(
+            if (topic == "Computer Science") listOf(BookDoc("/1", "Cached book", null, null)) else emptyList()
+        )
+        override suspend fun refreshBooks(topic: String) = NetworkResult.Error("No network")
+    }
+
     private class FakeTaskRepository : TaskRepository {
         val tasks = MutableStateFlow(listOf(TaskItem("task1", TASK_TITLE, "12:00", false)))
 
@@ -196,8 +220,6 @@ class AppNavigationTest {
         }
         override suspend fun addClass(title: String, time: String, room: String, day: String) = Unit
         override suspend fun deleteClass(classId: String) = Unit
-        override suspend fun fetchRecommendedBooks(query: String): NetworkResult<List<BookDoc>> =
-            NetworkResult.Success(emptyList())
         override suspend fun fetchNearbyLibraries(
             latitude: Double,
             longitude: Double
