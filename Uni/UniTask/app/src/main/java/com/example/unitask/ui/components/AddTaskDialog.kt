@@ -1,132 +1,85 @@
 package com.example.unitask.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import com.example.unitask.R
 import com.example.unitask.ui.theme.Spacing
 
 @Composable
 fun AddTaskDialog(
+    isSubmitting: Boolean,
     onDismiss: () -> Unit,
     onTaskAdd: (String, String) -> Unit
 ) {
-    var title by remember { mutableStateOf("") }
-    var time by remember { mutableStateOf("12:00") }
-    var showTimePicker by remember { mutableStateOf(false) }
+    var title by rememberSaveable { mutableStateOf("") }
+    var time by rememberSaveable { mutableStateOf("12:00") }
+    var isTitleMissing by rememberSaveable { mutableStateOf(false) }
+    var showTimePicker by rememberSaveable { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = "Add New Task",
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        },
+        title = { Text(stringResource(R.string.add_task_title)) },
         text = {
             Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Spacing.medium)
             ) {
-                OutlinedTextField(
+                TitleField(
                     value = title,
-                    onValueChange = { title = it },
-                    label = { Text("Task Title") },
-                    singleLine = true,
+                    onValueChange = {
+                        title = it
+                        isTitleMissing = false
+                    },
+                    label = stringResource(R.string.task_detail_name_label),
+                    errorText = stringResource(R.string.error_empty_title).takeIf { isTitleMissing },
+                    imeAction = ImeAction.Done
+                )
+                TimeField(
+                    value = time,
+                    label = stringResource(R.string.task_detail_time_label),
+                    iconDescription = stringResource(R.string.task_detail_select_time),
+                    onClick = { showTimePicker = true },
                     modifier = Modifier.fillMaxWidth()
                 )
-
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = time,
-                        onValueChange = { time = it },
-                        label = { Text("Time / Deadline") },
-                        singleLine = true,
-                        readOnly = true,
-                        trailingIcon = {
-                            IconButton(
-                                onClick = { showTimePicker = true },
-                                modifier = Modifier.defaultMinSize(minWidth = Spacing.minTouchTarget, minHeight = Spacing.minTouchTarget)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Schedule,
-                                    contentDescription = "Select Time",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showTimePicker = true }
-                    )
-                }
             }
         },
         confirmButton = {
             Button(
-                onClick = {
-                    if (title.isNotBlank()) {
-                        onTaskAdd(
-                            title.trim(),
-                            if (time.isNotBlank()) time.trim() else "12:00"
-                        )
-                    }
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                modifier = Modifier.defaultMinSize(minWidth = Spacing.minTouchTarget, minHeight = Spacing.minTouchTarget)
+                onClick = { if (title.isBlank()) isTitleMissing = true else onTaskAdd(title, time) },
+                enabled = !isSubmitting
             ) {
-                Text("Add")
+                Text(stringResource(R.string.action_add))
             }
         },
         dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.defaultMinSize(minWidth = Spacing.minTouchTarget, minHeight = Spacing.minTouchTarget)
-            ) {
-                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
-        shape = RoundedCornerShape(16.dp),
         containerColor = MaterialTheme.colorScheme.surface
     )
 
     if (showTimePicker) {
-        val initialParts = time.split(":").mapNotNull { it.toIntOrNull() }
-        val initHour = initialParts.getOrNull(0) ?: 12
-        val initMinute = initialParts.getOrNull(1) ?: 0
-
         AppTimePickerDialog(
-            title = "Select Task Deadline",
-            initialHour = initHour,
-            initialMinute = initMinute,
+            title = stringResource(R.string.task_detail_select_time),
+            initialTime = time,
             onDismiss = { showTimePicker = false },
-            onTimeSelected = { _, _, formattedTime ->
-                time = formattedTime
+            onTimeSelected = {
+                time = it
                 showTimePicker = false
             }
         )

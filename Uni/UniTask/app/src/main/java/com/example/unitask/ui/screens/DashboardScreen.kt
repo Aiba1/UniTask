@@ -29,6 +29,7 @@ import com.example.unitask.ui.components.RecommendedBooksSection
 import com.example.unitask.ui.components.TodayClassesSection
 import com.example.unitask.ui.components.TodayProgressCard
 import com.example.unitask.ui.components.TodayTasksSection
+import com.example.unitask.ui.components.TopHeaderBar
 import com.example.unitask.ui.components.UiEventEffect
 import com.example.unitask.ui.theme.Spacing
 import com.example.unitask.ui.theme.UniTaskTheme
@@ -38,6 +39,8 @@ import org.koin.androidx.compose.koinViewModel
 fun DashboardRoute(
     onNavigateToTasks: () -> Unit,
     onNavigateToSchedule: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onSignOutClick: () -> Unit,
     snackbar: AppSnackbar,
     viewModel: DashboardViewModel = koinViewModel()
 ) {
@@ -53,6 +56,8 @@ fun DashboardRoute(
         onRetryClasses = viewModel::onRetryClasses,
         onNavigateToTasks = onNavigateToTasks,
         onNavigateToSchedule = onNavigateToSchedule,
+        onSettingsClick = onSettingsClick,
+        onSignOutClick = onSignOutClick,
         onBookTopicSelected = viewModel::onBookTopicSelected,
         onRetryFetchBooks = viewModel::onRetryBooks,
         onFetchLibraries = viewModel::onFetchLibraries,
@@ -68,6 +73,8 @@ fun DashboardScreen(
     onRetryClasses: () -> Unit,
     onNavigateToTasks: () -> Unit,
     onNavigateToSchedule: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onSignOutClick: () -> Unit,
     onBookTopicSelected: (String) -> Unit,
     onRetryFetchBooks: () -> Unit,
     onFetchLibraries: () -> Unit,
@@ -78,6 +85,13 @@ fun DashboardScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,
+        topBar = {
+            TopHeaderBar(
+                studentName = uiState.studentName,
+                onSettingsClick = onSettingsClick,
+                onSignOutClick = onSignOutClick
+            )
+        },
         snackbarHost = snackbarHost
     ) { innerPadding ->
         Column(
@@ -155,6 +169,8 @@ fun DashboardScreenPreview() {
                 onRetryClasses = {},
                 onNavigateToTasks = {},
                 onNavigateToSchedule = {},
+                onSettingsClick = {},
+                onSignOutClick = {},
                 onBookTopicSelected = {},
                 onRetryFetchBooks = {},
                 onFetchLibraries = {},

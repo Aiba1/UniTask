@@ -1,45 +1,28 @@
 package com.example.unitask.ui.screens
 
 import android.content.res.Configuration
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.EventBusy
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unitask.R
 import com.example.unitask.domain.model.ClassItem
@@ -49,8 +32,11 @@ import com.example.unitask.presentation.viewmodel.ScheduleViewModel
 import com.example.unitask.ui.components.AddClassDialog
 import com.example.unitask.ui.components.AddFab
 import com.example.unitask.ui.components.AppSnackbar
+import com.example.unitask.ui.components.AppTopBar
+import com.example.unitask.ui.components.ClassCard
 import com.example.unitask.ui.components.DAYS_OF_WEEK
 import com.example.unitask.ui.components.ListStateContent
+import com.example.unitask.ui.components.SelectableChip
 import com.example.unitask.ui.components.UiEventEffect
 import com.example.unitask.ui.theme.Spacing
 import com.example.unitask.ui.theme.UniTaskTheme
@@ -90,9 +76,10 @@ fun ScheduleScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,
+        topBar = { AppTopBar(title = stringResource(R.string.schedule_title)) },
         snackbarHost = snackbarHost,
         floatingActionButton = {
-            AddFab(contentDescription = "Add class", onClick = onAddClick)
+            AddFab(contentDescription = stringResource(R.string.add_class_title), onClick = onAddClick)
         }
     ) { innerPadding ->
         ScheduleContent(
@@ -105,6 +92,7 @@ fun ScheduleScreen(
 
     if (uiState.showAddDialog) {
         AddClassDialog(
+            isSubmitting = uiState.isAdding,
             onDismiss = onDismissDialog,
             onClassAdd = onClassAdd
         )
@@ -118,47 +106,23 @@ private fun ScheduleContent(
     onClassDelete: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var selectedDay by remember { mutableStateOf("Monday") }
+    var selectedDay by rememberSaveable { mutableStateOf(DAYS_OF_WEEK.first()) }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = Spacing.large, vertical = Spacing.medium)
+            .padding(horizontal = Spacing.large)
     ) {
-        Text(
-            text = "Schedule by Days",
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(bottom = Spacing.medium)
-        )
-
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = Spacing.default)
+            modifier = Modifier.fillMaxWidth()
         ) {
             items(DAYS_OF_WEEK) { day ->
-                val isSelected = selectedDay == day
-                val bg = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
-                val textColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = bg,
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = Spacing.minTouchTarget, minHeight = Spacing.minTouchTarget)
-                        .clickable { selectedDay = day }
-                ) {
-                    Text(
-                        text = day,
-                        fontSize = 13.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = textColor,
-                        modifier = Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small)
-                    )
-                }
+                SelectableChip(
+                    text = day,
+                    isSelected = selectedDay == day,
+                    onClick = { selectedDay = day }
+                )
             }
         }
 
@@ -180,61 +144,16 @@ private fun ScheduleContent(
         ) { classes ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = Spacing.small, bottom = Spacing.fabClearance),
                 verticalArrangement = Arrangement.spacedBy(Spacing.medium)
             ) {
                 items(classes, key = { it.id }) { classItem ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Spacing.default, vertical = Spacing.medium),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = classItem.time,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = classItem.title,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = classItem.room,
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
-                            IconButton(
-                                onClick = { onClassDelete(classItem.id) },
-                                modifier = Modifier.defaultMinSize(minWidth = Spacing.minTouchTarget, minHeight = Spacing.minTouchTarget)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Delete,
-                                    contentDescription = "Delete class",
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                            }
-                        }
-                    }
+                    ClassCard(
+                        classItem = classItem,
+                        onDelete = { onClassDelete(classItem.id) },
+                        showDay = false,
+                        modifier = Modifier.animateItem()
+                    )
                 }
             }
         }

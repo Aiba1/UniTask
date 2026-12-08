@@ -1,5 +1,11 @@
 package com.example.unitask.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -25,7 +31,6 @@ import com.example.unitask.presentation.viewmodel.SessionViewModel
 import com.example.unitask.ui.components.BottomNavigationBar
 import com.example.unitask.ui.components.GridBackgroundLines
 import com.example.unitask.ui.components.NotificationPermissionEffect
-import com.example.unitask.ui.components.TopHeaderBar
 import com.example.unitask.ui.components.rememberAppSnackbar
 import com.example.unitask.ui.screens.ClassesRoute
 import com.example.unitask.ui.screens.DashboardRoute
@@ -83,19 +88,12 @@ fun AppNavigation(
         containerColor = MaterialTheme.colorScheme.background,
         // Destinations handle system bar insets themselves.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            if (isTopLevel) {
-                TopHeaderBar(
-                    studentName = session.displayName,
-                    onSettingsClick = {
-                        navController.navigate(Screen.Settings.route) { launchSingleTop = true }
-                    },
-                    onSignOutClick = sessionViewModel::onSignOutClick
-                )
-            }
-        },
         bottomBar = {
-            if (isTopLevel) {
+            AnimatedVisibility(
+                visible = isTopLevel,
+                enter = expandVertically(),
+                exit = shrinkVertically()
+            ) {
                 BottomNavigationBar(
                     items = bottomNavItems,
                     currentRoute = currentRoute,
@@ -114,7 +112,9 @@ fun AppNavigation(
 
             NavHost(
                 navController = navController,
-                startDestination = startRoute
+                startDestination = startRoute,
+                enterTransition = { fadeIn() },
+                exitTransition = { fadeOut() }
             ) {
                 composable(Screen.Login.route) {
                     LoginRoute(viewModel = authViewModel)
@@ -123,7 +123,11 @@ fun AppNavigation(
                     DashboardRoute(
                         snackbar = snackbar,
                         onNavigateToTasks = { navController.navigateToTab(Screen.Tasks) },
-                        onNavigateToSchedule = { navController.navigateToTab(Screen.Schedule) }
+                        onNavigateToSchedule = { navController.navigateToTab(Screen.Schedule) },
+                        onSettingsClick = {
+                            navController.navigate(Screen.Settings.route) { launchSingleTop = true }
+                        },
+                        onSignOutClick = sessionViewModel::onSignOutClick
                     )
                 }
                 composable(Screen.Schedule.route) {
@@ -142,7 +146,11 @@ fun AppNavigation(
                 composable(Screen.Classes.route) {
                     ClassesRoute(snackbar = snackbar)
                 }
-                composable(Screen.Settings.route) {
+                composable(
+                    route = Screen.Settings.route,
+                    enterTransition = { slideIntoContainer(SlideDirection.Start) + fadeIn() },
+                    popExitTransition = { slideOutOfContainer(SlideDirection.End) + fadeOut() }
+                ) {
                     SettingsRoute(
                         snackbar = snackbar,
                         onBackClick = {
@@ -154,7 +162,9 @@ fun AppNavigation(
                     route = Screen.TaskDetail.route,
                     arguments = listOf(
                         navArgument(Screen.TaskDetail.ARG_TASK_ID) { type = NavType.StringType }
-                    )
+                    ),
+                    enterTransition = { slideIntoContainer(SlideDirection.Start) + fadeIn() },
+                    popExitTransition = { slideOutOfContainer(SlideDirection.End) + fadeOut() }
                 ) {
                     TaskDetailRoute(
                         snackbar = snackbar,

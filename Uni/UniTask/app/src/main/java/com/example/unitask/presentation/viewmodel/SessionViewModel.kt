@@ -3,7 +3,6 @@ package com.example.unitask.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.unitask.domain.analytics.AnalyticsTracker
-import com.example.unitask.domain.model.AuthUser
 import com.example.unitask.domain.usecase.GetCurrentUserUseCase
 import com.example.unitask.domain.usecase.ObserveCurrentUserUseCase
 import com.example.unitask.domain.usecase.SignOutUseCase
@@ -13,8 +12,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 data class SessionUiState(
-    val userId: String? = null,
-    val displayName: String = "Student"
+    val userId: String? = null
 ) {
     val isSignedIn: Boolean
         get() = userId != null
@@ -29,11 +27,11 @@ class SessionViewModel(
 ) : ViewModel() {
 
     val uiState: StateFlow<SessionUiState> = observeCurrentUserUseCase()
-        .map { it.toSessionUiState() }
+        .map { SessionUiState(userId = it?.uid) }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.Eagerly,
-            initialValue = getCurrentUserUseCase().toSessionUiState()
+            initialValue = SessionUiState(userId = getCurrentUserUseCase()?.uid)
         )
 
     fun onScreenShown(screenName: String) {
@@ -43,7 +41,4 @@ class SessionViewModel(
     fun onSignOutClick() {
         signOutUseCase()
     }
-
-    private fun AuthUser?.toSessionUiState(): SessionUiState =
-        if (this == null) SessionUiState() else SessionUiState(userId = uid, displayName = displayName)
 }

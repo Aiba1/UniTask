@@ -1,9 +1,12 @@
 <resources>
     <string name="app_name">UniTask</string>
 
+    <string name="action_add">Add</string>
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
     <string name="action_open_settings">Open settings</string>
+    <string name="action_view_all">View all</string>
     <string name="action_retry">Retry</string>
 
     <string name="task_detail_title">Task details</string>
@@ -56,4 +59,25 @@
     <string name="libraries_permission_denied">UniTask uses your approximate location only to find libraries within 5 km. Allow access to continue.</string>
     <string name="libraries_permission_blocked">Location access is blocked for UniTask. To find libraries near you, open the app settings and allow Location under Permissions.</string>
     <string name="libraries_allow_location">Allow location</string>
+
+    <string name="profile_menu">Profile</string>
+    <string name="profile_student">Student: %1$s</string>
+    <string name="profile_sign_out">Sign out</string>
+
+    <string name="tasks_title">Tasks</string>
+    <string name="task_mark_completed">Mark as completed</string>
+    <string name="add_task_title">Add task</string>
+
+    <string name="schedule_title">Schedule</string>
+    <string name="classes_title">Classes</string>
+    <string name="add_class_title">Add class</string>
+    <string name="class_name_label">Subject</string>
+    <string name="class_start_label">Start</string>
+    <string name="class_end_label">End</string>
+    <string name="class_room_label">Room</string>
+    <string name="class_select_start">Select start time</string>
+    <string name="class_select_end">Select end time</string>
+    <string name="class_select_day">Day</string>
+    <string name="class_day_and_time">%1$s • %2$s</string>
+    <string name="class_delete">Delete class</string>
 </resources>

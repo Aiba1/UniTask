@@ -1,6 +1,13 @@
 package com.example.unitask.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -9,7 +16,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.example.unitask.presentation.state.UiState
 
-/** Shows Loading, Empty or Error for [state], or [content] when there is something to list. */
+/**
+ * Full-screen list: shows Loading, Empty or Error for [state], or [content] when there is something
+ * to list. [modifier] has to limit the height, because the placeholders scroll on low screens.
+ */
 @Composable
 fun <T> ListStateContent(
     state: UiState<List<T>>,
@@ -19,15 +29,20 @@ fun <T> ListStateContent(
     modifier: Modifier = Modifier,
     content: @Composable (List<T>) -> Unit
 ) {
-    when (state) {
-        is UiState.Loading -> LoadingState(modifier)
-        is UiState.Error -> ErrorState(stringResource(state.messageRes), onRetry, modifier)
-        is UiState.Success ->
-            if (state.data.isEmpty()) EmptyState(emptyIcon, emptyText, modifier) else content(state.data)
+    AnimatedListState(state, modifier, content) { placeholderState ->
+        StatePlaceholder(
+            state = placeholderState,
+            emptyIcon = emptyIcon,
+            emptyText = emptyText,
+            onRetry = onRetry,
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+        )
     }
 }
 
-/** [ListStateContent] for a dashboard section: the placeholders sit on a card of their own. */
+/** The same for a dashboard section: the placeholders sit on a card and take only the space they need. */
 @Composable
 fun <T> SectionStateContent(
     state: UiState<List<T>>,
@@ -36,11 +51,9 @@ fun <T> SectionStateContent(
     onRetry: () -> Unit,
     content: @Composable (List<T>) -> Unit
 ) {
-    if (state is UiState.Success && state.data.isNotEmpty()) {
-        content(state.data)
-    } else {
+    AnimatedListState(state, Modifier.fillMaxWidth(), content) { placeholderState ->
         SectionCard {
-            ListStateContent(state, emptyIcon, emptyText, onRetry, Modifier.fillMaxWidth(), content)
+            StatePlaceholder(placeholderState, emptyIcon, emptyText, onRetry, Modifier.fillMaxWidth())
         }
     }
 }
@@ -53,4 +66,51 @@ fun SectionCard(content: @Composable () -> Unit) {
         color = MaterialTheme.colorScheme.surface,
         content = content
     )
+}
+
+private enum class StateKind { LOADING, ERROR, EMPTY, CONTENT }
+
+private val UiState<List<*>>.kind: StateKind
+    get() = when (this) {
+        is UiState.Loading -> StateKind.LOADING
+        is UiState.Error -> StateKind.ERROR
+        is UiState.Success -> if (data.isEmpty()) StateKind.EMPTY else StateKind.CONTENT
+    }
+
+/** Cross-fades between kinds of state, but not on every change of the list itself. */
+@Composable
+private fun <T> AnimatedListState(
+    state: UiState<List<T>>,
+    modifier: Modifier,
+    content: @Composable (List<T>) -> Unit,
+    placeholder: @Composable (UiState<List<T>>) -> Unit
+) {
+    AnimatedContent(
+        targetState = state,
+        modifier = modifier,
+        transitionSpec = { fadeIn() togetherWith fadeOut() },
+        contentKey = { it.kind },
+        label = "listState"
+    ) { shownState ->
+        if (shownState is UiState.Success && shownState.data.isNotEmpty()) {
+            content(shownState.data)
+        } else {
+            placeholder(shownState)
+        }
+    }
+}
+
+@Composable
+private fun StatePlaceholder(
+    state: UiState<List<*>>,
+    emptyIcon: ImageVector,
+    emptyText: String,
+    onRetry: () -> Unit,
+    modifier: Modifier
+) {
+    when (state) {
+        is UiState.Loading -> LoadingState(modifier)
+        is UiState.Error -> ErrorState(stringResource(state.messageRes), onRetry, modifier)
+        is UiState.Success -> EmptyState(emptyIcon, emptyText, modifier)
+    }
 }

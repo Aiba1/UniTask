@@ -1,170 +1,97 @@
 package com.example.unitask.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import com.example.unitask.R
 import com.example.unitask.ui.theme.Spacing
 
 val DAYS_OF_WEEK = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
+private enum class ClassTime { START, END }
+
 @Composable
 fun AddClassDialog(
+    isSubmitting: Boolean,
     onDismiss: () -> Unit,
     onClassAdd: (String, String, String, String) -> Unit
 ) {
-    var title by remember { mutableStateOf("") }
-    var startTime by remember { mutableStateOf("09:00") }
-    var endTime by remember { mutableStateOf("10:20") }
-    var room by remember { mutableStateOf("") }
-    var selectedDay by remember { mutableStateOf("Monday") }
-
-    var pickingPickerType by remember { mutableStateOf<String?>(null) }
+    var title by rememberSaveable { mutableStateOf("") }
+    var isTitleMissing by rememberSaveable { mutableStateOf(false) }
+    var startTime by rememberSaveable { mutableStateOf("09:00") }
+    var endTime by rememberSaveable { mutableStateOf("10:20") }
+    var room by rememberSaveable { mutableStateOf("") }
+    var selectedDay by rememberSaveable { mutableStateOf(DAYS_OF_WEEK.first()) }
+    var pickedTime by rememberSaveable { mutableStateOf<ClassTime?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = "Add New Class",
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        },
+        title = { Text(stringResource(R.string.add_class_title)) },
         text = {
             Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Spacing.medium)
             ) {
-                OutlinedTextField(
+                TitleField(
                     value = title,
-                    onValueChange = { title = it },
-                    label = { Text("Subject / Class Name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    onValueChange = {
+                        title = it
+                        isTitleMissing = false
+                    },
+                    label = stringResource(R.string.class_name_label),
+                    errorText = stringResource(R.string.error_empty_title).takeIf { isTitleMissing },
+                    imeAction = ImeAction.Next
                 )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        OutlinedTextField(
-                            value = startTime,
-                            onValueChange = { startTime = it },
-                            label = { Text("Start Time") },
-                            singleLine = true,
-                            readOnly = true,
-                            trailingIcon = {
-                                IconButton(
-                                    onClick = { pickingPickerType = "start" },
-                                    modifier = Modifier.defaultMinSize(minWidth = Spacing.minTouchTarget, minHeight = Spacing.minTouchTarget)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Schedule,
-                                        contentDescription = "Pick Start Time",
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { pickingPickerType = "start" }
-                        )
-                    }
-
-                    Box(modifier = Modifier.weight(1f)) {
-                        OutlinedTextField(
-                            value = endTime,
-                            onValueChange = { endTime = it },
-                            label = { Text("End Time") },
-                            singleLine = true,
-                            readOnly = true,
-                            trailingIcon = {
-                                IconButton(
-                                    onClick = { pickingPickerType = "end" },
-                                    modifier = Modifier.defaultMinSize(minWidth = Spacing.minTouchTarget, minHeight = Spacing.minTouchTarget)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Schedule,
-                                        contentDescription = "Pick End Time",
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { pickingPickerType = "end" }
-                        )
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    TimeField(
+                        value = startTime,
+                        label = stringResource(R.string.class_start_label),
+                        iconDescription = stringResource(R.string.class_select_start),
+                        onClick = { pickedTime = ClassTime.START },
+                        modifier = Modifier.weight(1f)
+                    )
+                    TimeField(
+                        value = endTime,
+                        label = stringResource(R.string.class_end_label),
+                        iconDescription = stringResource(R.string.class_select_end),
+                        onClick = { pickedTime = ClassTime.END },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-
-                OutlinedTextField(
+                TitleField(
                     value = room,
                     onValueChange = { room = it },
-                    label = { Text("Room (e.g. Room 204)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    label = stringResource(R.string.class_room_label),
+                    imeAction = ImeAction.Done
                 )
-
                 Text(
-                    text = "Select Day:",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = stringResource(R.string.class_select_day),
+                    style = MaterialTheme.typography.labelLarge
                 )
-
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.extraSmall + 2.dp)
-                ) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     items(DAYS_OF_WEEK) { day ->
-                        val isSelected = selectedDay == day
-                        val bg = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-                        val textColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = bg,
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = Spacing.minTouchTarget, minHeight = Spacing.minTouchTarget)
-                                .clickable { selectedDay = day }
-                        ) {
-                            Text(
-                                text = day.take(3),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = textColor,
-                                modifier = Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small)
-                            )
-                        }
+                        SelectableChip(
+                            text = day.take(3),
+                            isSelected = selectedDay == day,
+                            onClick = { selectedDay = day }
+                        )
                     }
                 }
             }
@@ -172,55 +99,32 @@ fun AddClassDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    if (title.isNotBlank()) {
-                        val fullTimeRange = "$startTime – $endTime"
-                        onClassAdd(
-                            title.trim(),
-                            fullTimeRange,
-                            if (room.isNotBlank()) room.trim() else "Room 101",
-                            selectedDay
-                        )
+                    if (title.isBlank()) {
+                        isTitleMissing = true
+                    } else {
+                        onClassAdd(title, "$startTime – $endTime", room.ifBlank { "Room 101" }, selectedDay)
                     }
                 },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                modifier = Modifier.defaultMinSize(minWidth = Spacing.minTouchTarget, minHeight = Spacing.minTouchTarget)
+                enabled = !isSubmitting
             ) {
-                Text("Add")
+                Text(stringResource(R.string.action_add))
             }
         },
         dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.defaultMinSize(minWidth = Spacing.minTouchTarget, minHeight = Spacing.minTouchTarget)
-            ) {
-                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
-        shape = RoundedCornerShape(16.dp),
         containerColor = MaterialTheme.colorScheme.surface
     )
 
-    if (pickingPickerType != null) {
-        val targetTime = if (pickingPickerType == "start") startTime else endTime
-        val initialParts = targetTime.split(":").mapNotNull { it.toIntOrNull() }
-        val initHour = initialParts.getOrNull(0) ?: (if (pickingPickerType == "start") 9 else 10)
-        val initMinute = initialParts.getOrNull(1) ?: (if (pickingPickerType == "start") 0 else 20)
-
+    pickedTime?.let { target ->
+        val isStart = target == ClassTime.START
         AppTimePickerDialog(
-            title = if (pickingPickerType == "start") "Select Start Time" else "Select End Time",
-            initialHour = initHour,
-            initialMinute = initMinute,
-            onDismiss = { pickingPickerType = null },
-            onTimeSelected = { _, _, formattedTime ->
-                if (pickingPickerType == "start") {
-                    startTime = formattedTime
-                } else {
-                    endTime = formattedTime
-                }
-                pickingPickerType = null
+            title = stringResource(if (isStart) R.string.class_select_start else R.string.class_select_end),
+            initialTime = if (isStart) startTime else endTime,
+            onDismiss = { pickedTime = null },
+            onTimeSelected = {
+                if (isStart) startTime = it else endTime = it
+                pickedTime = null
             }
         )
     }

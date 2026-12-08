@@ -1,6 +1,6 @@
 package com.example.unitask.ui.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,7 +32,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.unitask.R
 import com.example.unitask.domain.model.BookDoc
 import com.example.unitask.presentation.state.UiState
@@ -68,8 +67,7 @@ fun RecommendedBooksSection(
                 )
                 Text(
                     text = "Recommended Study Books",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
             }
@@ -92,29 +90,15 @@ fun RecommendedBooksSection(
             modifier = Modifier.fillMaxWidth()
         ) {
             items(BOOK_TOPICS) { topic ->
-                val isSelected = selectedTopic.equals(topic, ignoreCase = true)
-                val bg = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
-                val textColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = bg,
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = Spacing.minTouchTarget, minHeight = Spacing.minTouchTarget)
-                        .clickable { onTopicSelected(topic) }
-                ) {
-                    Text(
-                        text = topic,
-                        fontSize = 12.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = textColor,
-                        modifier = Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small)
-                    )
-                }
+                SelectableChip(
+                    text = topic,
+                    isSelected = selectedTopic.equals(topic, ignoreCase = true),
+                    onClick = { onTopicSelected(topic) }
+                )
             }
         }
 
-        if (isShowingOfflineData) {
+        AnimatedVisibility(visible = isShowingOfflineData) {
             OfflineDataBanner()
         }
 
@@ -179,8 +163,7 @@ fun BookCardItem(book: BookDoc) {
             Column {
                 Text(
                     text = book.title ?: "Untitled",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -189,7 +172,7 @@ fun BookCardItem(book: BookDoc) {
                 val author = book.authorNames?.firstOrNull() ?: "Unknown Author"
                 Text(
                     text = author,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -199,7 +182,7 @@ fun BookCardItem(book: BookDoc) {
             if (book.firstPublishYear != null) {
                 Text(
                     text = "First published: ${book.firstPublishYear}",
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
                 )
