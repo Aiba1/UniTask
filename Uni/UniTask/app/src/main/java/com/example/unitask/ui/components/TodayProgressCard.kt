@@ -27,7 +27,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.unitask.R
 import com.example.unitask.ui.theme.Spacing
 
 @Composable
@@ -37,7 +40,7 @@ fun TodayProgressCard(
     progress: Float
 ) {
     val animatedProgress by animateFloatAsState(targetValue = progress, label = "progress")
-    val percentText = "${(progress * 100).toInt()}%"
+    val percentText = stringResource(R.string.home_progress_percent, (progress * 100).toInt())
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -55,7 +58,7 @@ fun TodayProgressCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Today’s progress",
+                    text = stringResource(R.string.home_progress),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -65,7 +68,7 @@ fun TodayProgressCard(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.small)
                 ) {
                     Text(
-                        text = "$completedCount of $totalCount tasks completed",
+                        text = pluralStringResource(R.plurals.home_tasks_completed, totalCount, completedCount, totalCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -119,7 +122,7 @@ fun TodayProgressCard(
                     }
 
                     Text(
-                        text = "Keep going! You’re making great progress",
+                        text = stringResource(R.string.home_encouragement),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onTertiary
                     )

@@ -39,7 +39,7 @@ fun TodayTasksSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Today’s tasks",
+                text = stringResource(R.string.home_tasks),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground
             )

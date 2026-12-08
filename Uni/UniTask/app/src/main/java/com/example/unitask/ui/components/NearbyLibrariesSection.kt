@@ -100,7 +100,7 @@ fun NearbyLibrariesSection(
                     modifier = Modifier.size(22.dp)
                 )
                 Text(
-                    text = "Nearby Study Libraries",
+                    text = stringResource(R.string.libraries_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
@@ -209,14 +209,14 @@ fun LibraryCardItem(library: LibraryItem) {
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "${library.distanceKm} km away",
+                        text = stringResource(R.string.libraries_distance, library.distanceKm),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = library.name,
+                    text = library.name ?: stringResource(R.string.libraries_unnamed),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
@@ -225,7 +225,7 @@ fun LibraryCardItem(library: LibraryItem) {
             }
 
             Text(
-                text = library.address,
+                text = library.address ?: stringResource(R.string.libraries_no_address),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

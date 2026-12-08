@@ -41,7 +41,7 @@ fun ClassCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = if (showDay) {
-                        stringResource(R.string.class_day_and_time, classItem.day, classItem.time)
+                        stringResource(R.string.class_day_and_time, dayLabel(classItem.day), classItem.time)
                     } else {
                         classItem.time
                     },
@@ -56,13 +56,15 @@ fun ClassCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = classItem.room,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (classItem.room.isNotBlank()) {
+                    Text(
+                        text = classItem.room,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             if (onDelete != null) {
                 IconButton(onClick = onDelete) {

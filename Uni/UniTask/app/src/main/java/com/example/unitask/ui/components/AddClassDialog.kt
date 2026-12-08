@@ -23,8 +23,6 @@ import androidx.compose.ui.text.input.ImeAction
 import com.example.unitask.R
 import com.example.unitask.ui.theme.Spacing
 
-val DAYS_OF_WEEK = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-
 private enum class ClassTime { START, END }
 
 @Composable
@@ -88,7 +86,7 @@ fun AddClassDialog(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     items(DAYS_OF_WEEK) { day ->
                         SelectableChip(
-                            text = day.take(3),
+                            text = dayLabel(day).take(3),
                             isSelected = selectedDay == day,
                             onClick = { selectedDay = day }
                         )
@@ -102,7 +100,7 @@ fun AddClassDialog(
                     if (title.isBlank()) {
                         isTitleMissing = true
                     } else {
-                        onClassAdd(title, "$startTime – $endTime", room.ifBlank { "Room 101" }, selectedDay)
+                        onClassAdd(title, "$startTime – $endTime", room, selectedDay)
                     }
                 },
                 enabled = !isSubmitting

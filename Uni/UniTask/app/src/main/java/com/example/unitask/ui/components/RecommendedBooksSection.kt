@@ -37,8 +37,6 @@ import com.example.unitask.domain.model.BookDoc
 import com.example.unitask.presentation.state.UiState
 import com.example.unitask.ui.theme.Spacing
 
-val BOOK_TOPICS = listOf("Computer Science", "Mathematics", "Programming", "History")
-
 @Composable
 fun RecommendedBooksSection(
     booksState: UiState<List<BookDoc>>,
@@ -66,7 +64,7 @@ fun RecommendedBooksSection(
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = "Recommended Study Books",
+                    text = stringResource(R.string.books_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
@@ -78,20 +76,19 @@ fun RecommendedBooksSection(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Refresh,
-                    contentDescription = "Refresh Books",
+                    contentDescription = stringResource(R.string.books_refresh),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        // Topic Filter Chips
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(Spacing.small),
             modifier = Modifier.fillMaxWidth()
         ) {
             items(BOOK_TOPICS) { topic ->
                 SelectableChip(
-                    text = topic,
+                    text = topicLabel(topic),
                     isSelected = selectedTopic.equals(topic, ignoreCase = true),
                     onClick = { onTopicSelected(topic) }
                 )
@@ -105,7 +102,7 @@ fun RecommendedBooksSection(
         SectionStateContent(
             state = booksState,
             emptyIcon = Icons.AutoMirrored.Outlined.MenuBook,
-            emptyText = stringResource(R.string.books_empty, selectedTopic),
+            emptyText = stringResource(R.string.books_empty, topicLabel(selectedTopic)),
             onRetry = onRetry
         ) { books ->
             LazyRow(
@@ -162,14 +159,14 @@ fun BookCardItem(book: BookDoc) {
         ) {
             Column {
                 Text(
-                    text = book.title ?: "Untitled",
+                    text = book.title ?: stringResource(R.string.books_untitled),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                val author = book.authorNames?.firstOrNull() ?: "Unknown Author"
+                val author = book.authorNames?.firstOrNull() ?: stringResource(R.string.books_unknown_author)
                 Text(
                     text = author,
                     style = MaterialTheme.typography.bodySmall,
@@ -181,7 +178,7 @@ fun BookCardItem(book: BookDoc) {
 
             if (book.firstPublishYear != null) {
                 Text(
-                    text = "First published: ${book.firstPublishYear}",
+                    text = stringResource(R.string.books_first_published, book.firstPublishYear),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold

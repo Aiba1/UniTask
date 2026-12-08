@@ -11,10 +11,10 @@ fun OverpassElementDto.toDomain(userLat: Double, userLon: Double): LibraryItem? 
     val elementId = id?.toString() ?: return null
     val elementLat = lat ?: return null
     val elementLon = lon ?: return null
-    val name = tags?.name ?: "Public Library"
+    val name = tags?.name
     val street = tags?.street
     val city = tags?.city
-    val address = listOfNotNull(street, city).joinToString(", ").ifBlank { "Nearby Campus Area" }
+    val address = listOfNotNull(street, city).joinToString(", ").ifBlank { null }
     val distance = calculateDistanceKm(userLat, userLon, elementLat, elementLon)
     return LibraryItem(
         id = elementId,

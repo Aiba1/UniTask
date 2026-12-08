@@ -49,7 +49,8 @@ enum class LocationDenial {
 }
 
 data class DashboardUiState(
-    val studentName: String = "Student",
+    /** Null when the account has no name. */
+    val studentName: String? = null,
     val tasksState: UiState<List<TaskItem>> = UiState.Loading,
     val classesState: UiState<List<ClassItem>> = UiState.Loading,
     val booksState: UiState<List<BookDoc>> = UiState.Loading,

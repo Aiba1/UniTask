@@ -118,7 +118,6 @@ fun LoginScreen(
             ) {
                 Spacer(modifier = Modifier.height(Spacing.large))
 
-                // App Header & Logo
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.primaryContainer,
@@ -130,7 +129,7 @@ fun LoginScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.School,
-                            contentDescription = "UniTask Logo",
+                            contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(48.dp)
                         )
@@ -138,20 +137,19 @@ fun LoginScreen(
                 }
 
                 Text(
-                    text = "UniTask",
+                    text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
 
                 Text(
-                    text = "Your personal study organizer",
+                    text = stringResource(R.string.login_tagline),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = Spacing.extraSmall, bottom = Spacing.large)
                 )
 
-                // Auth Card Form
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
@@ -166,7 +164,6 @@ fun LoginScreen(
                             .padding(Spacing.large),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // Auth Mode Selector Tabs
                         PrimaryTabRow(
                             selectedTabIndex = if (uiState.isSignUpMode) 1 else 0,
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -181,7 +178,7 @@ fun LoginScreen(
                                 onClick = { if (uiState.isSignUpMode) onToggleAuthMode() },
                                 text = {
                                     Text(
-                                        text = "Sign In",
+                                        text = stringResource(R.string.login_sign_in),
                                         fontWeight = if (!uiState.isSignUpMode) FontWeight.Bold else FontWeight.Normal
                                     )
                                 }
@@ -191,21 +188,20 @@ fun LoginScreen(
                                 onClick = { if (!uiState.isSignUpMode) onToggleAuthMode() },
                                 text = {
                                     Text(
-                                        text = "Sign Up",
+                                        text = stringResource(R.string.login_sign_up),
                                         fontWeight = if (uiState.isSignUpMode) FontWeight.Bold else FontWeight.Normal
                                     )
                                 }
                             )
                         }
 
-                        // Display Name input (Registration only)
                         AnimatedVisibility(visible = uiState.isSignUpMode) {
                             OutlinedTextField(
                                 value = uiState.displayName,
                                 onValueChange = onDisplayNameChange,
                                 isError = uiState.nameErrorRes != null,
                                 supportingText = uiState.nameErrorRes?.let { res -> { Text(stringResource(res)) } },
-                                label = { Text("Full Name") },
+                                label = { Text(stringResource(R.string.login_name_label)) },
                                 leadingIcon = {
                                     Icon(
                                         imageVector = Icons.Outlined.Person,
@@ -229,14 +225,13 @@ fun LoginScreen(
                             )
                         }
 
-                        // Email input
                         OutlinedTextField(
                             value = uiState.email,
                             onValueChange = onEmailChange,
                             isError = uiState.emailErrorRes != null,
                             supportingText = uiState.emailErrorRes?.let { res -> { Text(stringResource(res)) } },
-                            label = { Text("Email Address") },
-                            placeholder = { Text("student@university.edu") },
+                            label = { Text(stringResource(R.string.login_email_label)) },
+                            placeholder = { Text(stringResource(R.string.login_email_placeholder)) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Outlined.Email,
@@ -259,13 +254,12 @@ fun LoginScreen(
                                 .padding(bottom = Spacing.medium)
                         )
 
-                        // Password input
                         OutlinedTextField(
                             value = uiState.password,
                             onValueChange = onPasswordChange,
                             isError = uiState.passwordErrorRes != null,
                             supportingText = uiState.passwordErrorRes?.let { res -> { Text(stringResource(res)) } },
-                            label = { Text("Password") },
+                            label = { Text(stringResource(R.string.login_password_label)) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Outlined.Lock,
@@ -277,7 +271,9 @@ fun LoginScreen(
                                 IconButton(onClick = onTogglePasswordVisibility) {
                                     Icon(
                                         imageVector = if (uiState.isPasswordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                                        contentDescription = if (uiState.isPasswordVisible) "Hide password" else "Show password",
+                                        contentDescription = stringResource(
+                                            if (uiState.isPasswordVisible) R.string.login_hide_password else R.string.login_show_password
+                                        ),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -304,7 +300,6 @@ fun LoginScreen(
                                 .padding(bottom = Spacing.medium)
                         )
 
-                        // Error Banner
                         AnimatedVisibility(visible = uiState.generalErrorRes != null) {
                             Surface(
                                 color = MaterialTheme.colorScheme.errorContainer,
@@ -319,7 +314,7 @@ fun LoginScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.ErrorOutline,
-                                        contentDescription = "Error",
+                                        contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onErrorContainer,
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -333,7 +328,6 @@ fun LoginScreen(
                             }
                         }
 
-                        // Primary Auth Button
                         Button(
                             onClick = {
                                 focusManager.clearFocus()
@@ -357,7 +351,9 @@ fun LoginScreen(
                                 )
                             } else {
                                 Text(
-                                    text = if (uiState.isSignUpMode) "Create Account" else "Sign In",
+                                    text = stringResource(
+                                        if (uiState.isSignUpMode) R.string.login_create_account else R.string.login_sign_in
+                                    ),
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                             }

@@ -32,7 +32,7 @@ fun TodayClassesSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Today’s classes",
+                text = stringResource(R.string.home_classes),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground
             )

@@ -17,12 +17,14 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.example.unitask.R
 import java.util.Locale
 
-private const val MIN_HEIGHT_FOR_CLOCK_DP = 560
+private val MinHeightForClock = 560.dp
 
 /** Picks a time in the "HH:mm" format. An [initialTime] that cannot be read is replaced with noon. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -40,7 +42,8 @@ fun AppTimePickerDialog(
         initialMinute = timeParts.getOrNull(1)?.takeIf { it in 0..59 } ?: 0,
         is24Hour = true
     )
-    val hasRoomForClock = LocalConfiguration.current.screenHeightDp >= MIN_HEIGHT_FOR_CLOCK_DP
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val hasRoomForClock = windowHeight >= MinHeightForClock
 
     AlertDialog(
         onDismissRequest = onDismiss,

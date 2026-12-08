@@ -38,6 +38,7 @@ import com.example.unitask.ui.components.DAYS_OF_WEEK
 import com.example.unitask.ui.components.ListStateContent
 import com.example.unitask.ui.components.SelectableChip
 import com.example.unitask.ui.components.UiEventEffect
+import com.example.unitask.ui.components.dayLabel
 import com.example.unitask.ui.theme.Spacing
 import com.example.unitask.ui.theme.UniTaskTheme
 import org.koin.androidx.compose.koinViewModel
@@ -119,7 +120,7 @@ private fun ScheduleContent(
         ) {
             items(DAYS_OF_WEEK) { day ->
                 SelectableChip(
-                    text = day,
+                    text = dayLabel(day),
                     isSelected = selectedDay == day,
                     onClick = { selectedDay = day }
                 )
@@ -136,7 +137,7 @@ private fun ScheduleContent(
         ListStateContent(
             state = dayState,
             emptyIcon = Icons.Outlined.EventBusy,
-            emptyText = stringResource(R.string.schedule_empty_for_day, selectedDay),
+            emptyText = stringResource(R.string.schedule_empty_for_day, dayLabel(selectedDay)),
             onRetry = onRetry,
             modifier = Modifier
                 .fillMaxWidth()

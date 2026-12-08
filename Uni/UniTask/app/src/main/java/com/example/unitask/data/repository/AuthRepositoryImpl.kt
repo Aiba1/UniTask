@@ -55,7 +55,6 @@ class AuthRepositoryImpl(
             email = user.email ?: "",
             displayName = user.displayName?.ifEmpty { null }
                 ?: user.email?.substringBefore("@")
-                ?: "Student"
         )
     }
 

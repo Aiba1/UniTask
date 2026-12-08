@@ -15,8 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.unitask.R
 import com.example.unitask.domain.model.ClassItem
 import com.example.unitask.domain.model.TaskItem
 import com.example.unitask.presentation.state.UiState
@@ -82,12 +84,14 @@ fun DashboardScreen(
     modifier: Modifier = Modifier,
     snackbarHost: @Composable () -> Unit = {}
 ) {
+    val studentName = uiState.studentName ?: stringResource(R.string.profile_default_name)
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,
         topBar = {
             TopHeaderBar(
-                studentName = uiState.studentName,
+                studentName = studentName,
                 onSettingsClick = onSettingsClick,
                 onSignOutClick = onSignOutClick
             )
@@ -102,7 +106,7 @@ fun DashboardScreen(
                 .padding(horizontal = Spacing.large, vertical = Spacing.medium),
             verticalArrangement = Arrangement.spacedBy(Spacing.large)
         ) {
-            HeroSection(studentName = uiState.studentName)
+            HeroSection(studentName = studentName)
 
             TodayProgressCard(
                 completedCount = uiState.completedCount,

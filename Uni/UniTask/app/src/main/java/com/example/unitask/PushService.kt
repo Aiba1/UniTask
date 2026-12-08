@@ -20,7 +20,6 @@ class PushService : FirebaseMessagingService() {
     companion object {
         private const val TAG = "FCM"
         const val CHANNEL_ID = "unitask_default"
-        const val CHANNEL_NAME = "Default Notifications"
     }
 
     override fun onNewToken(token: String) {
@@ -55,7 +54,7 @@ class PushService : FirebaseMessagingService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                CHANNEL_NAME,
+                getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_DEFAULT
             )
             notificationManager.createNotificationChannel(channel)
