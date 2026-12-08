@@ -13,9 +13,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.unitask.data.model.ClassItem
-import com.example.unitask.data.model.TaskItem
+import com.example.unitask.domain.model.ClassItem
+import com.example.unitask.domain.model.LibraryItem
+import com.example.unitask.domain.model.TaskItem
+import com.example.unitask.presentation.state.UiState
+import com.example.unitask.presentation.viewmodel.BooksUiState
 import com.example.unitask.ui.components.HeroSection
+import com.example.unitask.ui.components.NearbyLibrariesSection
+import com.example.unitask.ui.components.RecommendedBooksSection
 import com.example.unitask.ui.components.TodayClassesSection
 import com.example.unitask.ui.components.TodayProgressCard
 import com.example.unitask.ui.components.TodayTasksSection
@@ -30,9 +35,16 @@ fun DashboardScreen(
     progressFraction: Float,
     tasks: List<TaskItem>,
     classes: List<ClassItem>,
-    onTaskToggle: (Int) -> Unit,
+    booksState: BooksUiState,
+    selectedBookTopic: String,
+    librariesState: UiState<List<LibraryItem>>,
+    onTaskToggle: (String, Boolean) -> Unit,
     onNavigateToTasks: () -> Unit,
-    onNavigateToClasses: () -> Unit
+    onNavigateToClasses: () -> Unit,
+    onBookTopicSelected: (String) -> Unit,
+    onRetryFetchBooks: () -> Unit,
+    onFetchLibraries: () -> Unit,
+    onPermissionDenied: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -60,6 +72,19 @@ fun DashboardScreen(
             onViewAllClick = onNavigateToClasses
         )
 
+        NearbyLibrariesSection(
+            librariesState = librariesState,
+            onFetchLibraries = onFetchLibraries,
+            onPermissionDenied = onPermissionDenied
+        )
+
+        RecommendedBooksSection(
+            booksState = booksState,
+            selectedTopic = selectedBookTopic,
+            onTopicSelected = onBookTopicSelected,
+            onRetry = onRetryFetchBooks
+        )
+
         Spacer(modifier = Modifier.height(Spacing.default))
     }
 }
@@ -76,15 +101,22 @@ fun DashboardScreenPreview() {
                 totalCount = 5,
                 progressFraction = 0.6f,
                 tasks = listOf(
-                    TaskItem(1, "Practice coding for 30 min", "23:30", true),
-                    TaskItem(2, "Practice database", "12:00", true)
+                    TaskItem("1", "Practice coding for 30 min", "23:30", true),
+                    TaskItem("2", "Practice database", "12:00", true)
                 ),
                 classes = listOf(
-                    ClassItem(1, "Monday", "09:00 – 10:20", "Mobile Dev", "Room 305")
+                    ClassItem("1", "Monday", "09:00 – 10:20", "Mobile Dev", "Room 305")
                 ),
-                onTaskToggle = {},
+                booksState = BooksUiState.Success(emptyList()),
+                selectedBookTopic = "Computer Science",
+                librariesState = UiState.Success(emptyList()),
+                onTaskToggle = { _, _ -> },
                 onNavigateToTasks = {},
-                onNavigateToClasses = {}
+                onNavigateToClasses = {},
+                onBookTopicSelected = {},
+                onRetryFetchBooks = {},
+                onFetchLibraries = {},
+                onPermissionDenied = {}
             )
         }
     }

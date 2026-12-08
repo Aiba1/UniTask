@@ -1,7 +1,13 @@
 package com.example.unitask.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.os.Build
+import android.util.Log
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,10 +24,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.core.content.ContextCompat
+import com.example.unitask.presentation.state.UiState
+import com.example.unitask.presentation.viewmodel.AuthViewModel
+import com.example.unitask.presentation.viewmodel.BooksUiState
+import com.example.unitask.presentation.viewmodel.MainViewModel
 import com.example.unitask.ui.components.AddClassDialog
 import com.example.unitask.ui.components.AddTaskDialog
 import com.example.unitask.ui.components.BottomNavigationBar
@@ -29,18 +43,50 @@ import com.example.unitask.ui.components.GridBackgroundLines
 import com.example.unitask.ui.components.TopHeaderBar
 import com.example.unitask.ui.theme.Spacing
 import com.example.unitask.ui.theme.UniTaskTheme
-import com.example.unitask.viewmodel.MainViewModel
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
-    viewModel: MainViewModel = viewModel()
+    viewModel: MainViewModel = koinViewModel(),
+    authViewModel: AuthViewModel = koinViewModel()
 ) {
+    val context = LocalContext.current
+    val studentName = authViewModel.currentUser?.displayName ?: "Student"
+
+    val currentTab = viewModel.currentTab
+
+    LaunchedEffect(currentTab) {
+        viewModel.logScreen(currentTab)
+    }
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val permissionLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission()
+        ) { isGranted ->
+            Log.d("FCM", "POST_NOTIFICATIONS granted=$isGranted")
+        }
+
+        LaunchedEffect(Unit) {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    val tasksUiState by viewModel.tasksState.collectAsState()
+    val classesUiState by viewModel.classesState.collectAsState()
+
+    val tasksList = (tasksUiState as? UiState.Success)?.data ?: emptyList()
+    val classesList = (classesUiState as? UiState.Success)?.data ?: emptyList()
+
+    val completedCount = tasksList.count { it.isCompleted }
+    val totalCount = tasksList.size
+    val progressFraction = if (totalCount > 0) completedCount.toFloat() / totalCount else 0f
+
     BackHandler(enabled = viewModel.navigationStack.size > 1) {
         viewModel.popBackStack()
     }
-
-    val currentTab = viewModel.currentTab
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -94,42 +140,52 @@ fun HomeScreen(
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
-                TopHeaderBar()
+                TopHeaderBar(
+                    studentName = studentName,
+                    onSignOutClick = { authViewModel.signOut() }
+                )
 
                 when (currentTab) {
                     "Home" -> {
                         DashboardScreen(
-                            studentName = "User",
-                            completedCount = viewModel.completedCount,
-                            totalCount = viewModel.totalCount,
-                            progressFraction = viewModel.progressFraction,
-                            tasks = viewModel.tasks,
-                            classes = viewModel.classes,
-                            onTaskToggle = { viewModel.toggleTask(it) },
+                            studentName = studentName,
+                            completedCount = completedCount,
+                            totalCount = totalCount,
+                            progressFraction = progressFraction,
+                            tasks = tasksList,
+                            classes = classesList,
+                            booksState = viewModel.booksState,
+                            selectedBookTopic = viewModel.selectedBookTopic,
+                            librariesState = viewModel.librariesState,
+                            onTaskToggle = { taskId, isCompleted -> viewModel.toggleTask(taskId, isCompleted) },
                             onNavigateToTasks = { viewModel.navigateTo("Tasks") },
-                            onNavigateToClasses = { viewModel.navigateTo("Schedule") }
+                            onNavigateToClasses = { viewModel.navigateTo("Schedule") },
+                            onBookTopicSelected = { viewModel.loadBooks(it) },
+                            onRetryFetchBooks = { viewModel.loadBooks() },
+                            onFetchLibraries = { viewModel.fetchNearbyLibraries(context) },
+                            onPermissionDenied = { viewModel.onLocationPermissionDenied() }
                         )
                     }
 
                     "Schedule" -> {
                         ScheduleScreen(
-                            classes = viewModel.classes,
-                            onClassDelete = { viewModel.deleteClass(it) }
+                            classes = classesList,
+                            onClassDelete = { classId -> viewModel.deleteClass(classId) }
                         )
                     }
 
                     "Tasks" -> {
                         TasksScreen(
-                            tasks = viewModel.tasks,
-                            onTaskToggle = { viewModel.toggleTask(it) },
-                            onTaskDelete = { viewModel.deleteTask(it) }
+                            uiState = tasksUiState,
+                            onTaskToggle = { taskId, isCompleted -> viewModel.toggleTask(taskId, isCompleted) },
+                            onTaskDelete = { taskId -> viewModel.deleteTask(taskId) }
                         )
                     }
 
                     "Classes" -> {
                         ClassesScreen(
-                            classes = viewModel.classes,
-                            onClassDelete = { viewModel.deleteClass(it) }
+                            classes = classesList,
+                            onClassDelete = { classId -> viewModel.deleteClass(classId) }
                         )
                     }
                 }
@@ -157,8 +213,25 @@ fun HomeScreen(
 @Composable
 fun HomeScreenPreview() {
     UniTaskTheme {
-        Surface {
-            HomeScreen()
+        Surface(modifier = Modifier.fillMaxSize()) {
+            DashboardScreen(
+                studentName = "Alex",
+                completedCount = 2,
+                totalCount = 4,
+                progressFraction = 0.5f,
+                tasks = emptyList(),
+                classes = emptyList(),
+                booksState = BooksUiState.Success(emptyList()),
+                selectedBookTopic = "Computer Science",
+                librariesState = UiState.Success(emptyList()),
+                onTaskToggle = { _, _ -> },
+                onNavigateToTasks = {},
+                onNavigateToClasses = {},
+                onBookTopicSelected = {},
+                onRetryFetchBooks = {},
+                onFetchLibraries = {},
+                onPermissionDenied = {}
+            )
         }
     }
 }

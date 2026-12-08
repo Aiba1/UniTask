@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "760971190153",
+    "project_id": "unitask-bb124",
+    "storage_bucket": "unitask-bb124.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:760971190153:android:dc15c66bc682d87af74b58",
+        "android_client_info": {
+          "package_name": "com.example.unitask"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTQZM4jEwuw5sQar3vEZ39POFhwul5LVk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

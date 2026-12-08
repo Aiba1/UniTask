@@ -33,10 +33,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.unitask.data.model.ClassItem
+import com.example.unitask.domain.model.ClassItem
 import com.example.unitask.ui.components.DAYS_OF_WEEK
 import com.example.unitask.ui.theme.Spacing
 import com.example.unitask.ui.theme.UniTaskTheme
@@ -44,7 +45,7 @@ import com.example.unitask.ui.theme.UniTaskTheme
 @Composable
 fun ScheduleScreen(
     classes: List<ClassItem>,
-    onClassDelete: (Int) -> Unit
+    onClassDelete: (String) -> Unit
 ) {
     var selectedDay by remember { mutableStateOf("Monday") }
 
@@ -100,7 +101,7 @@ fun ScheduleScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No classes scheduled for $selectedDay. Click + to add one!",
+                    text = "No classes for $selectedDay yet 📅",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 14.sp
                 )
@@ -129,19 +130,25 @@ fun ScheduleScreen(
                                     text = classItem.time,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = classItem.title,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = classItem.room,
                                     fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
 
@@ -171,7 +178,7 @@ fun ScheduleScreenPreview() {
         Surface {
             ScheduleScreen(
                 classes = listOf(
-                    ClassItem(1, "Monday", "09:00 – 10:20", "Mobile Dev", "Room 305")
+                    ClassItem("1", "Monday", "09:00 – 10:20", "Mobile Dev", "Room 305")
                 ),
                 onClassDelete = {}
             )

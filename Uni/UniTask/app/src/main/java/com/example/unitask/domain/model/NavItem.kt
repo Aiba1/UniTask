@@ -1,4 +1,4 @@
-package com.example.unitask.data.model
+package com.example.unitask.domain.model
 
 import androidx.compose.ui.graphics.vector.ImageVector
 

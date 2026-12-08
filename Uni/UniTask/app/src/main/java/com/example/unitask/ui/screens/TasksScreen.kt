@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,18 +38,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.unitask.data.model.TaskItem
+import com.example.unitask.domain.model.TaskItem
+import com.example.unitask.presentation.state.UiState
 import com.example.unitask.ui.theme.Spacing
 import com.example.unitask.ui.theme.UniTaskTheme
 
 @Composable
 fun TasksScreen(
     tasks: List<TaskItem>,
-    onTaskToggle: (Int) -> Unit,
-    onTaskDelete: (Int) -> Unit
+    onTaskToggle: (String, Boolean) -> Unit,
+    onTaskDelete: (String) -> Unit
+) {
+    TasksScreen(
+        uiState = UiState.Success(tasks),
+        onTaskToggle = onTaskToggle,
+        onTaskDelete = onTaskDelete
+    )
+}
+
+@Composable
+fun TasksScreen(
+    uiState: UiState<List<TaskItem>>,
+    onTaskToggle: (String, Boolean) -> Unit,
+    onTaskDelete: (String) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -63,106 +79,141 @@ fun TasksScreen(
             modifier = Modifier.padding(bottom = Spacing.medium)
         )
 
-        if (tasks.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "No tasks yet. Click + to add one!",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 15.sp
-                )
+        when (uiState) {
+            is UiState.Loading -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(Spacing.medium)
-            ) {
-                items(tasks, key = { it.id }) { task ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+
+            is UiState.Success -> {
+                val tasks = uiState.data
+                if (tasks.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = Spacing.minTouchTarget)
-                                .padding(horizontal = Spacing.medium, vertical = Spacing.medium),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val checkboxBg by animateColorAsState(
-                                targetValue = if (task.isCompleted) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                label = "checkboxBg"
-                            )
-
-                            Box(
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(checkboxBg)
-                                    .border(
-                                        width = if (task.isCompleted) 0.dp else 1.5.dp,
-                                        color = if (task.isCompleted) Color.Transparent else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        shape = RoundedCornerShape(6.dp)
-                                    )
-                                    .clickable { onTaskToggle(task.id) },
-                                contentAlignment = Alignment.Center
+                        Text(
+                            text = "Nothing here yet, add your first task 📝",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 15.sp
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.medium)
+                    ) {
+                        items(tasks, key = { it.id }) { task ->
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                             ) {
-                                if (task.isCompleted) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = "Completed",
-                                        tint = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.width(Spacing.medium))
-
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = task.title,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
                                 Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
-                                    modifier = Modifier.padding(top = 4.dp)
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = Spacing.minTouchTarget)
+                                        .padding(horizontal = Spacing.medium, vertical = Spacing.medium),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Schedule,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(14.dp)
+                                    val checkboxBg by animateColorAsState(
+                                        targetValue = if (task.isCompleted) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                        label = "checkboxBg"
                                     )
-                                    Text(
-                                        text = task.time,
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
 
-                            IconButton(
-                                onClick = { onTaskDelete(task.id) },
-                                modifier = Modifier.defaultMinSize(minWidth = Spacing.minTouchTarget, minHeight = Spacing.minTouchTarget)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Delete,
-                                    contentDescription = "Delete task",
-                                    tint = MaterialTheme.colorScheme.error
-                                )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(checkboxBg)
+                                            .border(
+                                                width = if (task.isCompleted) 0.dp else 1.5.dp,
+                                                color = if (task.isCompleted) Color.Transparent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                shape = RoundedCornerShape(6.dp)
+                                            )
+                                            .clickable { onTaskToggle(task.id, task.isCompleted) },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (task.isCompleted) {
+                                            Icon(
+                                                imageVector = Icons.Default.Check,
+                                                contentDescription = "Completed",
+                                                tint = MaterialTheme.colorScheme.onPrimary,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.width(Spacing.medium))
+
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = task.title,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Schedule,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Text(
+                                                text = task.time,
+                                                fontSize = 12.sp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+
+                                    IconButton(
+                                        onClick = { onTaskDelete(task.id) },
+                                        modifier = Modifier.defaultMinSize(minWidth = Spacing.minTouchTarget, minHeight = Spacing.minTouchTarget)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Delete,
+                                            contentDescription = "Delete task",
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
+                }
+            }
+
+            is UiState.Error -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = uiState.message,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 15.sp
+                    )
                 }
             }
         }
@@ -177,9 +228,9 @@ fun TasksScreenPreview() {
         Surface {
             TasksScreen(
                 tasks = listOf(
-                    TaskItem(1, "Practice coding for 30 min", "23:30", true)
+                    TaskItem("1", "Practice coding for 30 min", "23:30", true)
                 ),
-                onTaskToggle = {},
+                onTaskToggle = { _, _ -> },
                 onTaskDelete = {}
             )
         }

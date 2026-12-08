@@ -27,17 +27,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.unitask.data.model.ClassItem
+import com.example.unitask.domain.model.ClassItem
 import com.example.unitask.ui.theme.Spacing
 import com.example.unitask.ui.theme.UniTaskTheme
 
 @Composable
 fun ClassesScreen(
     classes: List<ClassItem>,
-    onClassDelete: (Int) -> Unit
+    onClassDelete: (String) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -60,7 +61,7 @@ fun ClassesScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No classes added. Click + to add one!",
+                    text = "No classes added yet 🎓",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 15.sp
                 )
@@ -89,19 +90,25 @@ fun ClassesScreen(
                                     text = "${classItem.day} • ${classItem.time}",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = classItem.title,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = classItem.room,
                                     fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
 
@@ -131,7 +138,7 @@ fun ClassesScreenPreview() {
         Surface {
             ClassesScreen(
                 classes = listOf(
-                    ClassItem(1, "Monday", "09:00 – 10:20", "Mobile Dev", "Room 305")
+                    ClassItem("1", "Monday", "09:00 – 10:20", "Mobile Dev", "Room 305")
                 ),
                 onClassDelete = {}
             )
