@@ -9,6 +9,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.unitask.domain.model.AuthUser
 import com.example.unitask.domain.repository.AuthRepository
+import com.example.unitask.domain.usecase.SignInUseCase
+import com.example.unitask.domain.usecase.SignOutUseCase
+import com.example.unitask.domain.usecase.SignUpUseCase
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.logEvent
@@ -31,6 +34,9 @@ fun Throwable.toUserMessage(): String = when (this) {
 
 class AuthViewModel(
     private val authRepository: AuthRepository,
+    private val signInUseCase: SignInUseCase,
+    private val signUpUseCase: SignUpUseCase,
+    private val signOutUseCase: SignOutUseCase,
     private val analytics: FirebaseAnalytics
 ) : ViewModel() {
 
@@ -115,9 +121,9 @@ class AuthViewModel(
         viewModelScope.launch {
             try {
                 if (isSignUpMode) {
-                    authRepository.signUp(email = email.trim(), password = password, displayName = displayName.trim())
+                    signUpUseCase(email = email, password = password, displayName = displayName)
                 } else {
-                    authRepository.signIn(email = email.trim(), password = password)
+                    signInUseCase(email = email, password = password)
                 }
                 Log.d(TAG, "submit success: currentUserId=${authRepository.currentUserId}")
             } catch (e: CancellationException) {
@@ -134,7 +140,7 @@ class AuthViewModel(
 
     fun signOut() {
         Log.d(TAG, "signOut: signing out user $currentUserId")
-        authRepository.signOut()
+        signOutUseCase()
         email = ""
         password = ""
         displayName = ""

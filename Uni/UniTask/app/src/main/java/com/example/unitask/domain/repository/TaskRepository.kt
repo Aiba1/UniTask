@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.Flow
 interface TaskRepository {
     fun getTasksFlow(): Flow<List<TaskItem>>
     fun getClassesFlow(): Flow<List<ClassItem>>
+    suspend fun getTaskById(taskId: String): TaskItem?
     suspend fun addTask(title: String, time: String)
+    suspend fun updateTask(taskId: String, title: String, time: String)
     suspend fun toggleTask(taskId: String, currentCompletedState: Boolean)
     suspend fun deleteTask(taskId: String)
     suspend fun addClass(title: String, time: String, room: String, day: String)

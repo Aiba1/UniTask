@@ -116,6 +116,19 @@ class TaskRepositoryImpl(
         }
     }
 
+    override suspend fun getTaskById(taskId: String): TaskItem? {
+        val uid = auth.currentUser?.uid ?: return null
+        if (taskId.isBlank()) return null
+        return try {
+            val doc = firestore.collection("users").document(uid)
+                .collection("tasks").document(taskId).get().await()
+            doc.toObject(TaskDto::class.java)?.toDomain()
+        } catch (e: Exception) {
+            Log.e(TAG, "getTaskById error: ${e.message}", e)
+            null
+        }
+    }
+
     override suspend fun addTask(title: String, time: String) {
         val uid = auth.currentUser?.uid
         if (uid == null) {
@@ -123,8 +136,8 @@ class TaskRepositoryImpl(
             return
         }
         val task = mapOf(
-            "title" to title,
-            "time" to time,
+            "title" to title.trim(),
+            "time" to time.trim(),
             "isCompleted" to false
         )
         Log.d(TAG, "addTask: title=$title to users/$uid/tasks")
@@ -134,6 +147,14 @@ class TaskRepositoryImpl(
         analytics.logEvent("task_created") {
             param("length", lengthParam)
         }
+    }
+
+    override suspend fun updateTask(taskId: String, title: String, time: String) {
+        val uid = auth.currentUser?.uid
+        if (uid == null || taskId.isBlank()) return
+        Log.d(TAG, "updateTask: taskId=$taskId title=$title time=$time")
+        firestore.collection("users").document(uid).collection("tasks").document(taskId)
+            .update(mapOf("title" to title.trim(), "time" to time.trim())).await()
     }
 
     override suspend fun toggleTask(taskId: String, currentCompletedState: Boolean) {

@@ -13,7 +13,15 @@ import com.example.unitask.domain.model.ClassItem
 import com.example.unitask.domain.model.LibraryItem
 import com.example.unitask.domain.model.TaskItem
 import com.example.unitask.domain.repository.NetworkResult
-import com.example.unitask.domain.repository.TaskRepository
+import com.example.unitask.domain.usecase.AddClassUseCase
+import com.example.unitask.domain.usecase.AddTaskUseCase
+import com.example.unitask.domain.usecase.DeleteClassUseCase
+import com.example.unitask.domain.usecase.DeleteTaskUseCase
+import com.example.unitask.domain.usecase.GetClassesUseCase
+import com.example.unitask.domain.usecase.GetNearbyLibrariesUseCase
+import com.example.unitask.domain.usecase.GetRecommendedBooksUseCase
+import com.example.unitask.domain.usecase.GetTasksUseCase
+import com.example.unitask.domain.usecase.ToggleTaskUseCase
 import com.example.unitask.presentation.state.UiState
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.logEvent
@@ -31,7 +39,15 @@ sealed class BooksUiState {
 }
 
 class MainViewModel(
-    private val repository: TaskRepository,
+    private val getTasksUseCase: GetTasksUseCase,
+    private val getClassesUseCase: GetClassesUseCase,
+    private val addTaskUseCase: AddTaskUseCase,
+    private val toggleTaskUseCase: ToggleTaskUseCase,
+    private val deleteTaskUseCase: DeleteTaskUseCase,
+    private val addClassUseCase: AddClassUseCase,
+    private val deleteClassUseCase: DeleteClassUseCase,
+    private val getRecommendedBooksUseCase: GetRecommendedBooksUseCase,
+    private val getNearbyLibrariesUseCase: GetNearbyLibrariesUseCase,
     private val analytics: FirebaseAnalytics
 ) : ViewModel() {
 
@@ -39,7 +55,7 @@ class MainViewModel(
     val currentTab: String
         get() = navigationStack.lastOrNull() ?: "Home"
 
-    val tasksState: StateFlow<UiState<List<TaskItem>>> = repository.getTasksFlow()
+    val tasksState: StateFlow<UiState<List<TaskItem>>> = getTasksUseCase()
         .map<List<TaskItem>, UiState<List<TaskItem>>> { UiState.Success(it) }
         .catch { emit(UiState.Error(it.localizedMessage ?: "Failed to load tasks")) }
         .stateIn(
@@ -48,7 +64,7 @@ class MainViewModel(
             initialValue = UiState.Loading
         )
 
-    val classesState: StateFlow<UiState<List<ClassItem>>> = repository.getClassesFlow()
+    val classesState: StateFlow<UiState<List<ClassItem>>> = getClassesUseCase()
         .map<List<ClassItem>, UiState<List<ClassItem>>> { UiState.Success(it) }
         .catch { emit(UiState.Error(it.localizedMessage ?: "Failed to load classes")) }
         .stateIn(
@@ -85,7 +101,7 @@ class MainViewModel(
         selectedBookTopic = topic
         booksState = BooksUiState.Loading
         viewModelScope.launch {
-            when (val result = repository.fetchRecommendedBooks(query = topic)) {
+            when (val result = getRecommendedBooksUseCase(query = topic)) {
                 is NetworkResult.Success -> {
                     booksState = BooksUiState.Success(result.data)
                 }
@@ -109,7 +125,7 @@ class MainViewModel(
                 return@launch
             }
 
-            when (val result = repository.fetchNearbyLibraries(location.latitude, location.longitude)) {
+            when (val result = getNearbyLibrariesUseCase(location.latitude, location.longitude)) {
                 is NetworkResult.Success -> {
                     librariesState = UiState.Success(result.data)
                 }
@@ -142,7 +158,7 @@ class MainViewModel(
     fun toggleTask(taskId: String, currentCompletedState: Boolean) {
         viewModelScope.launch {
             try {
-                repository.toggleTask(taskId, currentCompletedState)
+                toggleTaskUseCase(taskId, currentCompletedState)
             } catch (_: Exception) {}
         }
     }
@@ -150,7 +166,7 @@ class MainViewModel(
     fun deleteTask(taskId: String) {
         viewModelScope.launch {
             try {
-                repository.deleteTask(taskId)
+                deleteTaskUseCase(taskId)
             } catch (_: Exception) {}
         }
     }
@@ -158,7 +174,7 @@ class MainViewModel(
     fun addTask(title: String, time: String) {
         viewModelScope.launch {
             try {
-                repository.addTask(title, time)
+                addTaskUseCase(title, time)
                 showAddTaskDialog = false
             } catch (_: Exception) {}
         }
@@ -167,7 +183,7 @@ class MainViewModel(
     fun deleteClass(classId: String) {
         viewModelScope.launch {
             try {
-                repository.deleteClass(classId)
+                deleteClassUseCase(classId)
             } catch (_: Exception) {}
         }
     }
@@ -175,7 +191,7 @@ class MainViewModel(
     fun addClass(title: String, time: String, room: String, day: String) {
         viewModelScope.launch {
             try {
-                repository.addClass(title, time, room, day)
+                addClassUseCase(title, time, room, day)
                 showAddClassDialog = false
             } catch (_: Exception) {}
         }
