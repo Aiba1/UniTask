@@ -2,12 +2,11 @@ package com.example.unitask.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.unitask.domain.analytics.AnalyticsTracker
 import com.example.unitask.domain.model.AuthUser
 import com.example.unitask.domain.usecase.GetCurrentUserUseCase
 import com.example.unitask.domain.usecase.ObserveCurrentUserUseCase
 import com.example.unitask.domain.usecase.SignOutUseCase
-import com.google.firebase.analytics.FirebaseAnalytics
-import com.google.firebase.analytics.logEvent
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -26,7 +25,7 @@ class SessionViewModel(
     observeCurrentUserUseCase: ObserveCurrentUserUseCase,
     getCurrentUserUseCase: GetCurrentUserUseCase,
     private val signOutUseCase: SignOutUseCase,
-    private val analytics: FirebaseAnalytics
+    private val analytics: AnalyticsTracker
 ) : ViewModel() {
 
     val uiState: StateFlow<SessionUiState> = observeCurrentUserUseCase()
@@ -38,9 +37,7 @@ class SessionViewModel(
         )
 
     fun onScreenShown(screenName: String) {
-        analytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW) {
-            param(FirebaseAnalytics.Param.SCREEN_NAME, screenName)
-        }
+        analytics.logScreen(screenName)
     }
 
     fun onSignOutClick() {

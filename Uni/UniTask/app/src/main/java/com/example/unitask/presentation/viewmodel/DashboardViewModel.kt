@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.unitask.R
 import com.example.unitask.data.local.LocationHelper
 import com.example.unitask.domain.model.BookDoc
 import com.example.unitask.domain.model.ClassItem
@@ -20,9 +21,15 @@ import com.example.unitask.domain.usecase.ObserveUserPreferencesUseCase
 import com.example.unitask.domain.usecase.RefreshBooksUseCase
 import com.example.unitask.domain.usecase.SetSelectedBookTopicUseCase
 import com.example.unitask.domain.usecase.ToggleTaskUseCase
+import com.example.unitask.presentation.state.UiEvent
 import com.example.unitask.presentation.state.UiState
+import com.example.unitask.presentation.state.flatMapToUiState
+import com.example.unitask.presentation.state.launchWithMessages
+import com.example.unitask.presentation.state.toMessageRes
 import java.io.IOException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,6 +39,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -43,12 +51,11 @@ data class DashboardUiState(
     /** The last refresh failed and [booksState] holds books from the cache. */
     val isShowingOfflineBooks: Boolean = false,
     val selectedBookTopic: String = UserPreferences.DEFAULT.selectedBookTopic,
-    val librariesState: UiState<List<LibraryItem>> = UiState.Error("Tap 'Find Nearby Libraries 📍' to locate study spaces near you.")
+    /** Null until the user asks for nearby libraries. */
+    val librariesState: UiState<List<LibraryItem>>? = null
 ) {
-    val tasks: List<TaskItem>
+    private val tasks: List<TaskItem>
         get() = (tasksState as? UiState.Success)?.data.orEmpty()
-    val classes: List<ClassItem>
-        get() = (classesState as? UiState.Success)?.data.orEmpty()
     val completedCount: Int
         get() = tasks.count { it.isCompleted }
     val totalCount: Int
@@ -71,6 +78,12 @@ class DashboardViewModel(
 
     private val _uiState = MutableStateFlow(DashboardUiState())
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
+
+    private val _events = Channel<UiEvent>(Channel.BUFFERED)
+    val events: Flow<UiEvent> = _events.receiveAsFlow()
+
+    private val tasksRetryTrigger = MutableStateFlow(0)
+    private val classesRetryTrigger = MutableStateFlow(0)
 
     private var booksJob: Job? = null
 
@@ -95,25 +108,25 @@ class DashboardViewModel(
     }
 
     private fun observeTasks() {
-        getTasksUseCase()
-            .onEach { tasks ->
-                _uiState.update { it.copy(tasksState = UiState.Success(tasks)) }
-            }
-            .catch { e ->
-                _uiState.update { it.copy(tasksState = UiState.Error(e.localizedMessage ?: "Failed to load tasks")) }
-            }
+        tasksRetryTrigger
+            .flatMapToUiState { getTasksUseCase() }
+            .onEach { tasksState -> _uiState.update { it.copy(tasksState = tasksState) } }
             .launchIn(viewModelScope)
     }
 
     private fun observeClasses() {
-        getClassesUseCase()
-            .onEach { classes ->
-                _uiState.update { it.copy(classesState = UiState.Success(classes)) }
-            }
-            .catch { e ->
-                _uiState.update { it.copy(classesState = UiState.Error(e.localizedMessage ?: "Failed to load classes")) }
-            }
+        classesRetryTrigger
+            .flatMapToUiState { getClassesUseCase() }
+            .onEach { classesState -> _uiState.update { it.copy(classesState = classesState) } }
             .launchIn(viewModelScope)
+    }
+
+    fun onRetryTasks() {
+        tasksRetryTrigger.update { it + 1 }
+    }
+
+    fun onRetryClasses() {
+        classesRetryTrigger.update { it + 1 }
     }
 
     fun onBookTopicSelected(topic: String) {
@@ -148,7 +161,7 @@ class DashboardViewModel(
 
             combine(getRecommendedBooksUseCase(topic), refreshResult, ::Pair)
                 .catch { e ->
-                    _uiState.update { it.copy(booksState = UiState.Error(e.localizedMessage ?: "Failed to load books")) }
+                    _uiState.update { it.copy(booksState = UiState.Error(e.toMessageRes())) }
                 }
                 .collect { (books, result) ->
                     _uiState.update {
@@ -163,7 +176,7 @@ class DashboardViewModel(
 
     private fun booksState(books: List<BookDoc>, refresh: NetworkResult<Int>?): UiState<List<BookDoc>> = when {
         books.isNotEmpty() -> UiState.Success(books)
-        refresh is NetworkResult.Error -> UiState.Error(refresh.message)
+        refresh is NetworkResult.Error -> UiState.Error(refresh.error.toMessageRes())
         refresh is NetworkResult.Success && refresh.data == 0 -> UiState.Success(emptyList())
         // Still refreshing, or the refreshed rows have not been emitted by the database yet.
         else -> UiState.Loading
@@ -178,7 +191,7 @@ class DashboardViewModel(
 
             if (location == null) {
                 _uiState.update {
-                    it.copy(librariesState = UiState.Error("Location is turned off on your device. Please turn on Location in settings and tap Retry."))
+                    it.copy(librariesState = UiState.Error(R.string.libraries_location_off))
                 }
                 return@launch
             }
@@ -188,7 +201,7 @@ class DashboardViewModel(
                     _uiState.update { it.copy(librariesState = UiState.Success(result.data)) }
                 }
                 is NetworkResult.Error -> {
-                    _uiState.update { it.copy(librariesState = UiState.Error(result.message)) }
+                    _uiState.update { it.copy(librariesState = UiState.Error(result.error.toMessageRes())) }
                 }
             }
         }
@@ -196,16 +209,12 @@ class DashboardViewModel(
 
     fun onLocationPermissionDenied() {
         _uiState.update {
-            it.copy(librariesState = UiState.Error("Location permission denied. Please allow location access to find nearby libraries."))
+            it.copy(librariesState = UiState.Error(R.string.libraries_permission_denied))
         }
     }
 
     fun onTaskToggle(taskId: String, currentCompletedState: Boolean) {
-        viewModelScope.launch {
-            try {
-                toggleTaskUseCase(taskId, currentCompletedState)
-            } catch (_: Exception) {}
-        }
+        viewModelScope.launchWithMessages(_events) { toggleTaskUseCase(taskId, currentCompletedState) }
     }
 
     private companion object {

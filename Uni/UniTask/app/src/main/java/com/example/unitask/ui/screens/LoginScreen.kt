@@ -45,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -55,6 +56,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.unitask.R
 import com.example.unitask.presentation.viewmodel.AuthUiState
 import com.example.unitask.presentation.viewmodel.AuthViewModel
 import com.example.unitask.ui.components.GridBackgroundLines
@@ -196,8 +198,8 @@ fun LoginScreen(
                         OutlinedTextField(
                             value = uiState.displayName,
                             onValueChange = onDisplayNameChange,
-                            isError = uiState.nameError != null,
-                            supportingText = uiState.nameError?.let { message -> { Text(message) } },
+                            isError = uiState.nameErrorRes != null,
+                            supportingText = uiState.nameErrorRes?.let { res -> { Text(stringResource(res)) } },
                             label = { Text("Full Name") },
                             leadingIcon = {
                                 Icon(
@@ -223,8 +225,8 @@ fun LoginScreen(
                     OutlinedTextField(
                         value = uiState.email,
                         onValueChange = onEmailChange,
-                        isError = uiState.emailError != null,
-                        supportingText = uiState.emailError?.let { message -> { Text(message) } },
+                        isError = uiState.emailErrorRes != null,
+                        supportingText = uiState.emailErrorRes?.let { res -> { Text(stringResource(res)) } },
                         label = { Text("Email Address") },
                         placeholder = { Text("student@university.edu") },
                         leadingIcon = {
@@ -253,8 +255,8 @@ fun LoginScreen(
                     OutlinedTextField(
                         value = uiState.password,
                         onValueChange = onPasswordChange,
-                        isError = uiState.passwordError != null,
-                        supportingText = uiState.passwordError?.let { message -> { Text(message) } },
+                        isError = uiState.passwordErrorRes != null,
+                        supportingText = uiState.passwordErrorRes?.let { res -> { Text(stringResource(res)) } },
                         label = { Text("Password") },
                         leadingIcon = {
                             Icon(
@@ -295,7 +297,7 @@ fun LoginScreen(
                     )
 
                     // Error Banner
-                    if (uiState.generalError != null) {
+                    if (uiState.generalErrorRes != null) {
                         Surface(
                             color = MaterialTheme.colorScheme.errorContainer,
                             shape = RoundedCornerShape(12.dp),
@@ -315,7 +317,7 @@ fun LoginScreen(
                                 )
                                 Spacer(modifier = Modifier.width(Spacing.small))
                                 Text(
-                                    text = uiState.generalError,
+                                    text = stringResource(uiState.generalErrorRes),
                                     color = MaterialTheme.colorScheme.onErrorContainer,
                                     fontSize = 13.sp
                                 )
@@ -370,7 +372,7 @@ fun LoginScreenPreview() {
             uiState = AuthUiState(
                 email = "student@university.edu",
                 password = "password123",
-                emailError = "Please enter a valid email address"
+                emailErrorRes = R.string.error_email_invalid
             ),
             onEmailChange = {},
             onPasswordChange = {},

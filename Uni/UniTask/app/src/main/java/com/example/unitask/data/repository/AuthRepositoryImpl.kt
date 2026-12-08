@@ -1,6 +1,7 @@
 package com.example.unitask.data.repository
 
 import android.util.Log
+import com.example.unitask.data.error.mapErrors
 import com.example.unitask.domain.model.AuthUser
 import com.example.unitask.domain.repository.AuthRepository
 import com.google.firebase.auth.FirebaseAuth
@@ -8,6 +9,7 @@ import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.messaging.FirebaseMessaging
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,14 +59,14 @@ class AuthRepositoryImpl(
         )
     }
 
-    override suspend fun signIn(email: String, password: String) {
+    override suspend fun signIn(email: String, password: String) = mapErrors {
         Log.d(TAG, "signIn attempt for email=$email")
         auth.signInWithEmailAndPassword(email, password).await()
         Log.d(TAG, "signIn success for uid=${auth.currentUser?.uid}")
         saveFcmToken()
     }
 
-    override suspend fun signUp(email: String, password: String, displayName: String) {
+    override suspend fun signUp(email: String, password: String, displayName: String) = mapErrors {
         Log.d(TAG, "signUp attempt for email=$email")
         val result = auth.createUserWithEmailAndPassword(email, password).await()
         val user = result.user
@@ -87,7 +89,10 @@ class AuthRepositoryImpl(
             firestore.collection("users").document(uid)
                 .set(mapOf("fcmToken" to token), SetOptions.merge()).await()
             Log.d(FCM_TAG, "FCM token saved successfully for uid=$uid")
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
+            // Push notifications are optional, so this must not fail the sign-in.
             Log.e(FCM_TAG, "Failed to save FCM token for uid=$uid", e)
         }
     }

@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,12 +23,14 @@ import com.example.unitask.domain.model.TaskItem
 import com.example.unitask.presentation.state.UiState
 import com.example.unitask.presentation.viewmodel.DashboardUiState
 import com.example.unitask.presentation.viewmodel.DashboardViewModel
+import com.example.unitask.ui.components.AppSnackbar
 import com.example.unitask.ui.components.HeroSection
 import com.example.unitask.ui.components.NearbyLibrariesSection
 import com.example.unitask.ui.components.RecommendedBooksSection
 import com.example.unitask.ui.components.TodayClassesSection
 import com.example.unitask.ui.components.TodayProgressCard
 import com.example.unitask.ui.components.TodayTasksSection
+import com.example.unitask.ui.components.UiEventEffect
 import com.example.unitask.ui.theme.Spacing
 import com.example.unitask.ui.theme.UniTaskTheme
 import org.koin.androidx.compose.koinViewModel
@@ -35,14 +39,20 @@ import org.koin.androidx.compose.koinViewModel
 fun DashboardRoute(
     onNavigateToTasks: () -> Unit,
     onNavigateToSchedule: () -> Unit,
+    snackbar: AppSnackbar,
     viewModel: DashboardViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    UiEventEffect(viewModel.events, snackbar)
     val context = LocalContext.current
 
     DashboardScreen(
         uiState = uiState,
+        snackbarHost = snackbar::Host,
         onTaskToggle = viewModel::onTaskToggle,
+        onRetryTasks = viewModel::onRetryTasks,
+        onRetryClasses = viewModel::onRetryClasses,
         onNavigateToTasks = onNavigateToTasks,
         onNavigateToSchedule = onNavigateToSchedule,
         onBookTopicSelected = viewModel::onBookTopicSelected,
@@ -56,54 +66,67 @@ fun DashboardRoute(
 fun DashboardScreen(
     uiState: DashboardUiState,
     onTaskToggle: (String, Boolean) -> Unit,
+    onRetryTasks: () -> Unit,
+    onRetryClasses: () -> Unit,
     onNavigateToTasks: () -> Unit,
     onNavigateToSchedule: () -> Unit,
     onBookTopicSelected: (String) -> Unit,
     onRetryFetchBooks: () -> Unit,
     onFetchLibraries: () -> Unit,
-    onPermissionDenied: () -> Unit
+    onPermissionDenied: () -> Unit,
+    modifier: Modifier = Modifier,
+    snackbarHost: @Composable () -> Unit = {}
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.large, vertical = Spacing.medium),
-        verticalArrangement = Arrangement.spacedBy(Spacing.large)
-    ) {
-        HeroSection(studentName = uiState.studentName)
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
+        snackbarHost = snackbarHost
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.large, vertical = Spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(Spacing.large)
+        ) {
+            HeroSection(studentName = uiState.studentName)
 
-        TodayProgressCard(
-            completedCount = uiState.completedCount,
-            totalCount = uiState.totalCount,
-            progress = uiState.progressFraction
-        )
+            TodayProgressCard(
+                completedCount = uiState.completedCount,
+                totalCount = uiState.totalCount,
+                progress = uiState.progressFraction
+            )
 
-        TodayTasksSection(
-            tasks = uiState.tasks.take(5),
-            onTaskToggle = onTaskToggle,
-            onViewAllClick = onNavigateToTasks
-        )
+            TodayTasksSection(
+                tasksState = uiState.tasksState,
+                onRetry = onRetryTasks,
+                onTaskToggle = onTaskToggle,
+                onViewAllClick = onNavigateToTasks
+            )
 
-        TodayClassesSection(
-            classes = uiState.classes,
-            onViewAllClick = onNavigateToSchedule
-        )
+            TodayClassesSection(
+                classesState = uiState.classesState,
+                onRetry = onRetryClasses,
+                onViewAllClick = onNavigateToSchedule
+            )
 
-        NearbyLibrariesSection(
-            librariesState = uiState.librariesState,
-            onFetchLibraries = onFetchLibraries,
-            onPermissionDenied = onPermissionDenied
-        )
+            NearbyLibrariesSection(
+                librariesState = uiState.librariesState,
+                onFetchLibraries = onFetchLibraries,
+                onPermissionDenied = onPermissionDenied
+            )
 
-        RecommendedBooksSection(
-            booksState = uiState.booksState,
-            isShowingOfflineData = uiState.isShowingOfflineBooks,
-            selectedTopic = uiState.selectedBookTopic,
-            onTopicSelected = onBookTopicSelected,
-            onRetry = onRetryFetchBooks
-        )
+            RecommendedBooksSection(
+                booksState = uiState.booksState,
+                isShowingOfflineData = uiState.isShowingOfflineBooks,
+                selectedTopic = uiState.selectedBookTopic,
+                onTopicSelected = onBookTopicSelected,
+                onRetry = onRetryFetchBooks
+            )
 
-        Spacer(modifier = Modifier.height(Spacing.default))
+            Spacer(modifier = Modifier.height(Spacing.default))
+        }
     }
 }
 
@@ -129,6 +152,8 @@ fun DashboardScreenPreview() {
                     librariesState = UiState.Success(emptyList())
                 ),
                 onTaskToggle = { _, _ -> },
+                onRetryTasks = {},
+                onRetryClasses = {},
                 onNavigateToTasks = {},
                 onNavigateToSchedule = {},
                 onBookTopicSelected = {},

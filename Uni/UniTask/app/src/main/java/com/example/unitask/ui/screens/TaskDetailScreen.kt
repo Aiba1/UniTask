@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,9 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -41,7 +40,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unitask.R
 import com.example.unitask.presentation.viewmodel.TaskDetailUiState
 import com.example.unitask.presentation.viewmodel.TaskDetailViewModel
+import com.example.unitask.ui.components.AppSnackbar
 import com.example.unitask.ui.components.AppTimePickerDialog
+import com.example.unitask.ui.components.EmptyState
+import com.example.unitask.ui.components.ErrorState
+import com.example.unitask.ui.components.LoadingState
+import com.example.unitask.ui.components.UiEventEffect
 import com.example.unitask.ui.theme.Spacing
 import com.example.unitask.ui.theme.UniTaskTheme
 import org.koin.androidx.compose.koinViewModel
@@ -49,16 +53,16 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun TaskDetailRoute(
     onBackClick: () -> Unit,
+    snackbar: AppSnackbar,
     viewModel: TaskDetailViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(uiState.isFinished) {
-        if (uiState.isFinished) onBackClick()
-    }
+    UiEventEffect(viewModel.events, snackbar, onNavigateBack = onBackClick)
 
     TaskDetailScreen(
         uiState = uiState,
+        snackbarHost = snackbar::Host,
         onBackClick = onBackClick,
         onRetry = viewModel::onRetry,
         onTitleChange = viewModel::onTitleChange,
@@ -82,10 +86,12 @@ fun TaskDetailScreen(
     onDismissTimePicker: () -> Unit,
     onSaveClick: () -> Unit,
     onDeleteClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    snackbarHost: @Composable () -> Unit = {}
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = snackbarHost,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.task_detail_title)) },
@@ -98,7 +104,7 @@ fun TaskDetailScreen(
                     }
                 },
                 actions = {
-                    if (uiState.loadError == null) {
+                    if (uiState.isTaskLoaded) {
                         IconButton(onClick = onDeleteClick, enabled = uiState.canSubmit) {
                             Icon(
                                 imageVector = Icons.Outlined.Delete,
@@ -116,24 +122,19 @@ fun TaskDetailScreen(
                 .padding(innerPadding)
         ) {
             when {
-                uiState.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                uiState.isLoading -> LoadingState(Modifier.fillMaxSize())
 
-                uiState.loadError != null -> Column(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(Spacing.large),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Spacing.medium)
-                ) {
-                    Text(
-                        text = uiState.loadError,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    Button(onClick = onRetry) {
-                        Text(stringResource(R.string.action_retry))
-                    }
-                }
+                uiState.isNotFound -> EmptyState(
+                    icon = Icons.Outlined.SearchOff,
+                    text = stringResource(R.string.task_not_found),
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                uiState.loadErrorRes != null -> ErrorState(
+                    message = stringResource(uiState.loadErrorRes),
+                    onRetry = onRetry,
+                    modifier = Modifier.fillMaxSize()
+                )
 
                 else -> TaskEditForm(
                     uiState = uiState,
@@ -177,8 +178,8 @@ private fun TaskEditForm(
             value = uiState.title,
             onValueChange = onTitleChange,
             label = { Text(stringResource(R.string.task_detail_name_label)) },
-            isError = uiState.titleError != null,
-            supportingText = uiState.titleError?.let { message -> { Text(message) } },
+            isError = uiState.titleErrorRes != null,
+            supportingText = uiState.titleErrorRes?.let { res -> { Text(stringResource(res)) } },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
@@ -206,14 +207,6 @@ private fun TaskEditForm(
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth()
         )
-
-        if (uiState.submitError != null) {
-            Text(
-                text = uiState.submitError,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),

@@ -1,16 +1,15 @@
 package com.example.unitask.presentation.viewmodel
 
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.unitask.R
 import com.example.unitask.domain.usecase.AuthInputError
 import com.example.unitask.domain.usecase.SignInUseCase
 import com.example.unitask.domain.usecase.SignUpUseCase
 import com.example.unitask.domain.usecase.ValidateAuthInputUseCase
-import com.google.firebase.FirebaseNetworkException
-import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
-import com.google.firebase.auth.FirebaseAuthUserCollisionException
-import com.google.firebase.auth.FirebaseAuthWeakPasswordException
+import com.example.unitask.presentation.state.toMessageRes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,19 +17,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-fun Throwable.toUserMessage(): String = when (this) {
-    is FirebaseAuthWeakPasswordException -> "Password must be at least 6 characters long."
-    is FirebaseAuthInvalidCredentialsException -> "Incorrect email or password."
-    is FirebaseAuthUserCollisionException -> "An account with this email already exists."
-    is FirebaseNetworkException -> "No network connection. Please try again."
-    else -> message ?: "Something went wrong. Please try again."
-}
-
-private fun AuthInputError.toUserMessage(): String = when (this) {
-    AuthInputError.EMAIL_EMPTY -> "Please enter an email"
-    AuthInputError.EMAIL_INVALID -> "Please enter a valid email address"
-    AuthInputError.PASSWORD_TOO_SHORT -> "Password must be at least 6 characters"
-    AuthInputError.NAME_EMPTY -> "Please enter your name"
+@StringRes
+private fun AuthInputError.toMessageRes(): Int = when (this) {
+    AuthInputError.EMAIL_EMPTY -> R.string.error_email_empty
+    AuthInputError.EMAIL_INVALID -> R.string.error_email_invalid
+    AuthInputError.PASSWORD_TOO_SHORT -> R.string.error_password_short
+    AuthInputError.NAME_EMPTY -> R.string.error_name_empty
 }
 
 data class AuthUiState(
@@ -40,10 +32,10 @@ data class AuthUiState(
     val isSignUpMode: Boolean = false,
     val isPasswordVisible: Boolean = false,
     val isLoading: Boolean = false,
-    val emailError: String? = null,
-    val passwordError: String? = null,
-    val nameError: String? = null,
-    val generalError: String? = null
+    @param:StringRes val emailErrorRes: Int? = null,
+    @param:StringRes val passwordErrorRes: Int? = null,
+    @param:StringRes val nameErrorRes: Int? = null,
+    @param:StringRes val generalErrorRes: Int? = null
 )
 
 class AuthViewModel(
@@ -56,15 +48,15 @@ class AuthViewModel(
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
     fun onEmailChange(newEmail: String) {
-        _uiState.update { it.copy(email = newEmail, emailError = null, generalError = null) }
+        _uiState.update { it.copy(email = newEmail, emailErrorRes = null, generalErrorRes = null) }
     }
 
     fun onPasswordChange(newPassword: String) {
-        _uiState.update { it.copy(password = newPassword, passwordError = null, generalError = null) }
+        _uiState.update { it.copy(password = newPassword, passwordErrorRes = null, generalErrorRes = null) }
     }
 
     fun onDisplayNameChange(newName: String) {
-        _uiState.update { it.copy(displayName = newName, nameError = null, generalError = null) }
+        _uiState.update { it.copy(displayName = newName, nameErrorRes = null, generalErrorRes = null) }
     }
 
     fun onTogglePasswordVisibility() {
@@ -75,10 +67,10 @@ class AuthViewModel(
         _uiState.update {
             it.copy(
                 isSignUpMode = !it.isSignUpMode,
-                emailError = null,
-                passwordError = null,
-                nameError = null,
-                generalError = null
+                emailErrorRes = null,
+                passwordErrorRes = null,
+                nameErrorRes = null,
+                generalErrorRes = null
             )
         }
     }
@@ -95,10 +87,10 @@ class AuthViewModel(
         )
         _uiState.update {
             it.copy(
-                emailError = validation.emailError?.toUserMessage(),
-                passwordError = validation.passwordError?.toUserMessage(),
-                nameError = validation.nameError?.toUserMessage(),
-                generalError = null,
+                emailErrorRes = validation.emailError?.toMessageRes(),
+                passwordErrorRes = validation.passwordError?.toMessageRes(),
+                nameErrorRes = validation.nameError?.toMessageRes(),
+                generalErrorRes = null,
                 isLoading = validation.isValid
             )
         }
@@ -117,7 +109,7 @@ class AuthViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Authentication failed", e)
-                _uiState.update { it.copy(isLoading = false, generalError = e.toUserMessage()) }
+                _uiState.update { it.copy(isLoading = false, generalErrorRes = e.toMessageRes()) }
             }
         }
     }

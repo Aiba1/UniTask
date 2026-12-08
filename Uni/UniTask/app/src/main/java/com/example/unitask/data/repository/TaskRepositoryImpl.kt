@@ -1,37 +1,44 @@
 package com.example.unitask.data.repository
 
 import android.util.Log
+import com.example.unitask.data.error.mapErrors
+import com.example.unitask.data.error.toAppError
+import com.example.unitask.data.error.toAppException
 import com.example.unitask.data.mapper.toDomain
 import com.example.unitask.data.remote.api.LibraryApi
+import com.example.unitask.data.remote.awaitWrite
 import com.example.unitask.data.remote.dto.ClassDto
 import com.example.unitask.data.remote.dto.TaskDto
+import com.example.unitask.domain.analytics.AnalyticsTracker
+import com.example.unitask.domain.error.AppError
+import com.example.unitask.domain.error.AppException
 import com.example.unitask.domain.model.ClassItem
 import com.example.unitask.domain.model.LibraryItem
 import com.example.unitask.domain.model.TaskItem
 import com.example.unitask.domain.repository.NetworkResult
 import com.example.unitask.domain.repository.TaskRepository
-import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.logEvent
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
-import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
-import retrofit2.HttpException
 
 class TaskRepositoryImpl(
     private val firestore: FirebaseFirestore,
     private val auth: FirebaseAuth,
-    private val analytics: FirebaseAnalytics,
+    private val analytics: AnalyticsTracker,
     private val libraryApi: LibraryApi
 ) : TaskRepository {
 
     companion object {
         private const val TAG = "UniTaskFirestore"
+        private const val TASKS = "tasks"
+        private const val CLASSES = "classes"
     }
 
     override fun getTasksFlow(): Flow<List<TaskItem>> = callbackFlow {
@@ -47,11 +54,11 @@ class TaskRepositoryImpl(
                 Log.d(TAG, "getTasksFlow: subscribing to users/$uid/tasks")
                 listenerRegistration = firestore.collection("users")
                     .document(uid)
-                    .collection("tasks")
+                    .collection(TASKS)
                     .addSnapshotListener { snapshot, error ->
                         if (error != null) {
                             Log.e(TAG, "getTasksFlow error for uid=$uid", error)
-                            close(error)
+                            close(error.toAppException())
                             return@addSnapshotListener
                         }
                         if (snapshot != null) {
@@ -87,11 +94,11 @@ class TaskRepositoryImpl(
                 Log.d(TAG, "getClassesFlow: subscribing to users/$uid/classes")
                 listenerRegistration = firestore.collection("users")
                     .document(uid)
-                    .collection("classes")
+                    .collection(CLASSES)
                     .addSnapshotListener { snapshot, error ->
                         if (error != null) {
                             Log.e(TAG, "getClassesFlow error for uid=$uid", error)
-                            close(error)
+                            close(error.toAppException())
                             return@addSnapshotListener
                         }
                         if (snapshot != null) {
@@ -114,89 +121,58 @@ class TaskRepositoryImpl(
         }
     }
 
-    override suspend fun getTaskById(taskId: String): TaskItem? {
-        val uid = auth.currentUser?.uid ?: return null
-        if (taskId.isBlank()) return null
-        val doc = firestore.collection("users").document(uid)
-            .collection("tasks").document(taskId).get().await()
-        return doc.toObject(TaskDto::class.java)?.toDomain()
+    override suspend fun getTaskById(taskId: String): TaskItem? = mapErrors {
+        val document = userCollection(TASKS).document(taskId).get().await()
+        document.toObject(TaskDto::class.java)?.toDomain()
     }
 
-    override suspend fun addTask(title: String, time: String) {
-        val uid = auth.currentUser?.uid
-        if (uid == null) {
-            Log.e(TAG, "addTask error: user is null")
-            return
-        }
+    override suspend fun addTask(title: String, time: String) = mapErrors {
         val task = mapOf(
-            "title" to title.trim(),
-            "time" to time.trim(),
+            "title" to title,
+            "time" to time,
             "isCompleted" to false
         )
-        Log.d(TAG, "addTask: title=$title to users/$uid/tasks")
-        firestore.collection("users").document(uid).collection("tasks").add(task).await()
-
-        val lengthParam = if (title.length > 50) "long" else "short"
-        analytics.logEvent("task_created") {
-            param("length", lengthParam)
-        }
+        userCollection(TASKS).add(task).awaitWrite()
+        analytics.logEvent("task_created", mapOf("length" to if (title.length > 50) "long" else "short"))
     }
 
-    override suspend fun updateTask(taskId: String, title: String, time: String) {
-        val uid = auth.currentUser?.uid
-        if (uid == null || taskId.isBlank()) return
-        Log.d(TAG, "updateTask: taskId=$taskId title=$title time=$time")
-        firestore.collection("users").document(uid).collection("tasks").document(taskId)
-            .update(mapOf("title" to title.trim(), "time" to time.trim())).await()
+    override suspend fun updateTask(taskId: String, title: String, time: String) = mapErrors {
+        userCollection(TASKS).document(taskId)
+            .update(mapOf("title" to title, "time" to time))
+            .awaitWrite()
     }
 
-    override suspend fun toggleTask(taskId: String, currentCompletedState: Boolean) {
-        val uid = auth.currentUser?.uid
-        if (uid == null || taskId.isBlank()) return
-        val newCompletedState = !currentCompletedState
-        Log.d(TAG, "toggleTask: taskId=$taskId to $newCompletedState for users/$uid/tasks")
-        firestore.collection("users").document(uid).collection("tasks").document(taskId)
-            .update("isCompleted", newCompletedState).await()
-
+    override suspend fun toggleTask(taskId: String, currentCompletedState: Boolean) = mapErrors {
+        userCollection(TASKS).document(taskId)
+            .update("isCompleted", !currentCompletedState)
+            .awaitWrite()
         if (!currentCompletedState) {
-            analytics.logEvent("task_completed") {
-                param("type", "regular")
-            }
+            analytics.logEvent("task_completed", mapOf("type" to "regular"))
         }
     }
 
-    override suspend fun deleteTask(taskId: String) {
-        val uid = auth.currentUser?.uid
-        if (uid == null || taskId.isBlank()) return
-        Log.d(TAG, "deleteTask: taskId=$taskId for users/$uid/tasks")
-        firestore.collection("users").document(uid).collection("tasks").document(taskId).delete().await()
+    override suspend fun deleteTask(taskId: String) = mapErrors {
+        userCollection(TASKS).document(taskId).delete().awaitWrite()
     }
 
-    override suspend fun addClass(title: String, time: String, room: String, day: String) {
-        val uid = auth.currentUser?.uid
-        if (uid == null) {
-            Log.e(TAG, "addClass error: user is null")
-            return
-        }
+    override suspend fun addClass(title: String, time: String, room: String, day: String) = mapErrors {
         val classData = mapOf(
             "title" to title,
             "time" to time,
             "room" to room,
             "day" to day
         )
-        Log.d(TAG, "addClass: title=$title to users/$uid/classes")
-        firestore.collection("users").document(uid).collection("classes").add(classData).await()
-
-        analytics.logEvent("class_created") {
-            param("day", day)
-        }
+        userCollection(CLASSES).add(classData).awaitWrite()
+        analytics.logEvent("class_created", mapOf("day" to day))
     }
 
-    override suspend fun deleteClass(classId: String) {
-        val uid = auth.currentUser?.uid
-        if (uid == null || classId.isBlank()) return
-        Log.d(TAG, "deleteClass: classId=$classId for users/$uid/classes")
-        firestore.collection("users").document(uid).collection("classes").document(classId).delete().await()
+    override suspend fun deleteClass(classId: String) = mapErrors {
+        userCollection(CLASSES).document(classId).delete().awaitWrite()
+    }
+
+    private fun userCollection(name: String): CollectionReference {
+        val uid = auth.currentUser?.uid ?: throw AppException(AppError.NOT_SIGNED_IN)
+        return firestore.collection("users").document(uid).collection(name)
     }
 
     override suspend fun fetchNearbyLibraries(latitude: Double, longitude: Double): NetworkResult<List<LibraryItem>> {
@@ -210,20 +186,12 @@ class TaskRepositoryImpl(
             val items = response.elements?.mapNotNull { element ->
                 element.toDomain(latitude, longitude)
             } ?: emptyList()
-
-            if (items.isEmpty()) {
-                NetworkResult.Error("No libraries found near your location.")
-            } else {
-                NetworkResult.Success(items.sortedBy { it.distanceKm })
-            }
+            NetworkResult.Success(items.sortedBy { it.distanceKm })
         } catch (e: CancellationException) {
             throw e
-        } catch (e: IOException) {
-            NetworkResult.Error("No internet connection. Turn off Airplane mode and tap Retry.")
-        } catch (e: HttpException) {
-            NetworkResult.Error("Server error (${e.code()}). Please try again later.")
         } catch (e: Exception) {
-            NetworkResult.Error("Could not load libraries: ${e.localizedMessage}")
+            Log.w(TAG, "fetchNearbyLibraries failed", e)
+            NetworkResult.Error(e.toAppError())
         }
     }
 }

@@ -1,12 +1,13 @@
 package com.example.unitask.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -14,16 +15,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unitask.R
 import com.example.unitask.domain.model.ClassItem
+import com.example.unitask.presentation.state.UiState
 import com.example.unitask.ui.theme.Spacing
 
 @Composable
 fun TodayClassesSection(
-    classes: List<ClassItem>,
+    classesState: UiState<List<ClassItem>>,
+    onRetry: () -> Unit,
     onViewAllClick: () -> Unit
 ) {
     Column(
@@ -44,27 +49,12 @@ fun TodayClassesSection(
             ViewAllButton(onClick = onViewAllClick)
         }
 
-        if (classes.isEmpty()) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Spacing.large),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "No class schedule yet 🎓",
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        } else {
+        SectionStateContent(
+            state = classesState,
+            emptyIcon = Icons.Outlined.School,
+            emptyText = stringResource(R.string.classes_empty),
+            onRetry = onRetry
+        ) { classes ->
             Column(
                 verticalArrangement = Arrangement.spacedBy(Spacing.small)
             ) {

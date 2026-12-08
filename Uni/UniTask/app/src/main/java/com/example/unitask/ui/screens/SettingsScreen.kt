@@ -35,6 +35,8 @@ import com.example.unitask.R
 import com.example.unitask.domain.model.ThemeMode
 import com.example.unitask.presentation.viewmodel.SettingsUiState
 import com.example.unitask.presentation.viewmodel.SettingsViewModel
+import com.example.unitask.ui.components.AppSnackbar
+import com.example.unitask.ui.components.UiEventEffect
 import com.example.unitask.ui.theme.Spacing
 import com.example.unitask.ui.theme.UniTaskTheme
 import org.koin.androidx.compose.koinViewModel
@@ -42,12 +44,16 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun SettingsRoute(
     onBackClick: () -> Unit,
+    snackbar: AppSnackbar,
     viewModel: SettingsViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    UiEventEffect(viewModel.events, snackbar)
+
     SettingsScreen(
         uiState = uiState,
+        snackbarHost = snackbar::Host,
         onBackClick = onBackClick,
         onThemeModeSelected = viewModel::onThemeModeSelected
     )
@@ -59,10 +65,12 @@ fun SettingsScreen(
     uiState: SettingsUiState,
     onBackClick: () -> Unit,
     onThemeModeSelected: (ThemeMode) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    snackbarHost: @Composable () -> Unit = {}
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = snackbarHost,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings_title)) },
@@ -99,15 +107,6 @@ fun SettingsScreen(
                         onClick = { onThemeModeSelected(themeMode) }
                     )
                 }
-            }
-
-            if (uiState.isSaveFailed) {
-                Text(
-                    text = stringResource(R.string.settings_save_failed),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.small)
-                )
             }
         }
     }

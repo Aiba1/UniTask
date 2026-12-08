@@ -4,11 +4,9 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,29 +18,29 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unitask.R
 import com.example.unitask.domain.model.LibraryItem
 import com.example.unitask.presentation.state.UiState
 import com.example.unitask.ui.theme.Spacing
 
 @Composable
 fun NearbyLibrariesSection(
-    librariesState: UiState<List<LibraryItem>>,
+    librariesState: UiState<List<LibraryItem>>?,
     onFetchLibraries: () -> Unit,
-    onPermissionDenied: () -> Unit = {}
+    onPermissionDenied: () -> Unit
 ) {
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -53,6 +51,8 @@ fun NearbyLibrariesSection(
             onPermissionDenied()
         }
     }
+    // Returns at once when the permission is already granted.
+    val requestLibraries = { permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.medium)
@@ -81,87 +81,31 @@ fun NearbyLibrariesSection(
             }
         }
 
-        when (librariesState) {
-            is UiState.Loading -> {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        if (librariesState == null) {
+            SectionCard {
+                EmptyState(
+                    icon = Icons.Outlined.Place,
+                    text = stringResource(R.string.libraries_prompt),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(Spacing.extraLarge),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(Spacing.small)
-                        ) {
-                            CircularProgressIndicator(
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(28.dp)
-                            )
-                            Text(
-                                text = "Locating nearby libraries...",
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                    Button(onClick = requestLibraries) {
+                        Text(stringResource(R.string.libraries_find))
                     }
                 }
             }
-
-            is UiState.Error -> {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        } else {
+            SectionStateContent(
+                state = librariesState,
+                emptyIcon = Icons.Outlined.Place,
+                emptyText = stringResource(R.string.libraries_empty),
+                onRetry = requestLibraries
+            ) { libraries ->
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(Spacing.default),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Spacing.small)
-                    ) {
-                        Text(
-                            text = librariesState.message,
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Button(
-                            onClick = { permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            ),
-                            modifier = Modifier.defaultMinSize(minWidth = Spacing.minTouchTarget, minHeight = Spacing.minTouchTarget)
-                        ) {
-                            Text("Find Nearby Libraries 📍")
-                        }
-                    }
-                }
-            }
-
-            is UiState.Success -> {
-                val libraries = librariesState.data
-                if (libraries.isEmpty()) {
-                    Text(
-                        text = "No libraries found in your area.",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        items(libraries, key = { it.id }) { library ->
-                            LibraryCardItem(library = library)
-                        }
+                    items(libraries, key = { it.id }) { library ->
+                        LibraryCardItem(library = library)
                     }
                 }
             }

@@ -1,9 +1,11 @@
 package com.example.unitask.di
 
+import com.example.unitask.data.analytics.FirebaseAnalyticsTracker
 import com.example.unitask.data.local.UserPreferencesRepositoryImpl
 import com.example.unitask.data.repository.AuthRepositoryImpl
 import com.example.unitask.data.repository.BookRepositoryImpl
 import com.example.unitask.data.repository.TaskRepositoryImpl
+import com.example.unitask.domain.analytics.AnalyticsTracker
 import com.example.unitask.domain.repository.AuthRepository
 import com.example.unitask.domain.repository.BookRepository
 import com.example.unitask.domain.repository.TaskRepository
@@ -50,6 +52,8 @@ val appModule = module {
             messaging = get()
         )
     }
+
+    single<AnalyticsTracker> { FirebaseAnalyticsTracker(analytics = get()) }
 
     single<BookRepository> { BookRepositoryImpl(openLibraryApi = get(), bookDao = get()) }
 

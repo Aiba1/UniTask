@@ -1,5 +1,7 @@
 package com.example.unitask.domain.usecase
 
+import com.example.unitask.domain.error.AppError
+import com.example.unitask.domain.error.AppException
 import com.example.unitask.domain.repository.TaskRepository
 
 class UpdateTaskUseCase(
@@ -9,7 +11,7 @@ class UpdateTaskUseCase(
         val trimmedTitle = title.trim()
         val trimmedTime = time.trim()
         if (trimmedTitle.isEmpty()) {
-            throw IllegalArgumentException("Task title cannot be empty")
+            throw AppException(AppError.EMPTY_TITLE)
         }
         taskRepository.updateTask(taskId, trimmedTitle, trimmedTime)
     }

@@ -1,12 +1,13 @@
 package com.example.unitask.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -15,15 +16,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unitask.R
 import com.example.unitask.domain.model.TaskItem
+import com.example.unitask.presentation.state.UiState
 import com.example.unitask.ui.theme.Spacing
 
 @Composable
 fun TodayTasksSection(
-    tasks: List<TaskItem>,
+    tasksState: UiState<List<TaskItem>>,
+    onRetry: () -> Unit,
     onTaskToggle: (String, Boolean) -> Unit,
     onViewAllClick: () -> Unit
 ) {
@@ -45,27 +50,13 @@ fun TodayTasksSection(
             ViewAllButton(onClick = onViewAllClick)
         }
 
-        if (tasks.isEmpty()) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Spacing.large),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Nothing here yet, add your first task 📝",
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        } else {
+        SectionStateContent(
+            state = tasksState,
+            emptyIcon = Icons.Outlined.TaskAlt,
+            emptyText = stringResource(R.string.tasks_empty),
+            onRetry = onRetry
+        ) { tasks ->
+            val visibleTasks = tasks.take(5)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -73,12 +64,12 @@ fun TodayTasksSection(
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column {
-                    tasks.forEachIndexed { index, task ->
+                    visibleTasks.forEachIndexed { index, task ->
                         TaskRowItem(
                             task = task,
                             onToggle = { onTaskToggle(task.id, task.isCompleted) }
                         )
-                        if (index < tasks.size - 1) {
+                        if (index < visibleTasks.size - 1) {
                             HorizontalDivider(
                                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
                                 thickness = 1.dp,

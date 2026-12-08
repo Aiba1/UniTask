@@ -20,4 +20,37 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_save_failed">Could not save the setting. Please try again.</string>
+
+    <string name="error_no_network">No internet connection. Check your network and try again.</string>
+    <string name="error_timeout">The server took too long to respond. Please try again.</string>
+    <string name="error_server">The server is not available right now. Please try again later.</string>
+    <string name="error_not_signed_in">You are signed out. Please sign in again.</string>
+    <string name="error_permission_denied">You do not have access to this data.</string>
+    <string name="error_not_found">This item no longer exists.</string>
+    <string name="error_unknown">Something went wrong. Please try again.</string>
+    <string name="error_empty_title">Title cannot be empty</string>
+    <string name="error_invalid_credentials">Incorrect email or password.</string>
+    <string name="error_email_in_use">An account with this email already exists.</string>
+    <string name="error_too_many_requests">Too many attempts. Please wait a little and try again.</string>
+    <string name="error_email_empty">Please enter an email</string>
+    <string name="error_email_invalid">Please enter a valid email address</string>
+    <string name="error_password_short">Password must be at least 6 characters</string>
+    <string name="error_name_empty">Please enter your name</string>
+
+    <string name="message_task_added">Task added</string>
+    <string name="message_task_updated">Task updated</string>
+    <string name="message_task_deleted">Task deleted</string>
+    <string name="message_class_added">Class added</string>
+    <string name="message_class_deleted">Class deleted</string>
+
+    <string name="tasks_empty">Nothing here yet. Add your first task.</string>
+    <string name="task_not_found">This task no longer exists.</string>
+    <string name="classes_empty">No classes added yet.</string>
+    <string name="schedule_empty_for_day">No classes on %1$s.</string>
+    <string name="books_empty">No books found for %1$s.</string>
+    <string name="libraries_empty">No libraries found within 5 km.</string>
+    <string name="libraries_prompt">Find places to study near you.</string>
+    <string name="libraries_find">Find nearby libraries</string>
+    <string name="libraries_location_off">Location is turned off. Turn it on in the device settings and try again.</string>
+    <string name="libraries_permission_denied">Allow access to location to find nearby libraries.</string>
 </resources>

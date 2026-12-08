@@ -26,6 +26,7 @@ import com.example.unitask.ui.components.BottomNavigationBar
 import com.example.unitask.ui.components.GridBackgroundLines
 import com.example.unitask.ui.components.NotificationPermissionEffect
 import com.example.unitask.ui.components.TopHeaderBar
+import com.example.unitask.ui.components.rememberAppSnackbar
 import com.example.unitask.ui.screens.ClassesRoute
 import com.example.unitask.ui.screens.DashboardRoute
 import com.example.unitask.ui.screens.LoginRoute
@@ -47,6 +48,7 @@ fun AppNavigation(
 ) {
     val session by sessionViewModel.uiState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
+    val snackbar = rememberAppSnackbar()
     val startRoute = rememberSaveable {
         if (session.isSignedIn) Screen.Home.route else Screen.Login.route
     }
@@ -119,15 +121,17 @@ fun AppNavigation(
                 }
                 composable(Screen.Home.route) {
                     DashboardRoute(
+                        snackbar = snackbar,
                         onNavigateToTasks = { navController.navigateToTab(Screen.Tasks) },
                         onNavigateToSchedule = { navController.navigateToTab(Screen.Schedule) }
                     )
                 }
                 composable(Screen.Schedule.route) {
-                    ScheduleRoute()
+                    ScheduleRoute(snackbar = snackbar)
                 }
                 composable(Screen.Tasks.route) {
                     TasksRoute(
+                        snackbar = snackbar,
                         onTaskClick = { taskId ->
                             navController.navigate(Screen.TaskDetail.createRoute(taskId)) {
                                 launchSingleTop = true
@@ -136,10 +140,11 @@ fun AppNavigation(
                     )
                 }
                 composable(Screen.Classes.route) {
-                    ClassesRoute()
+                    ClassesRoute(snackbar = snackbar)
                 }
                 composable(Screen.Settings.route) {
                     SettingsRoute(
+                        snackbar = snackbar,
                         onBackClick = {
                             navController.popBackStack(Screen.Settings.route, inclusive = true)
                         }
@@ -152,6 +157,7 @@ fun AppNavigation(
                     )
                 ) {
                     TaskDetailRoute(
+                        snackbar = snackbar,
                         // Popping by route makes a double tap harmless.
                         onBackClick = {
                             navController.popBackStack(Screen.TaskDetail.route, inclusive = true)
